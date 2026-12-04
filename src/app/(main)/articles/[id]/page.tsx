@@ -3,19 +3,16 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { JSDOM } from "jsdom";
-import createDOMPurify from "dompurify";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import connectToDB from "@/configs/db";
 import articleService from "@/services/server/public/article";
 import { articleHref, getAuthorName } from "@/utils/articleView";
 import { DEFAULT_AVATAR, ROUTES, SITE_URL } from "@/utils/constants";
+import sanitizeArticleHtml from "@/utils/sanitizeArticleHtml";
 import type { Metadata } from "next";
 import type { ArticleDetail, ArticleSummary, PageProps, ServiceResult } from "@/types";
 
 type ArticlePageProps = PageProps<{ id: string }>;
-
-const DOMPurify = createDOMPurify(new JSDOM("").window);
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
@@ -63,8 +60,6 @@ const getOtherArticles = async (excludeId: string): Promise<ArticleSummary[]> =>
     return [];
   }
 };
-
-const sanitize = (html: string | null | undefined) => DOMPurify.sanitize(String(html || ""));
 
 const getReadingMinutes = (html: string) => {
   const words = html
@@ -120,7 +115,7 @@ export default async function Page({ params }: ArticlePageProps) {
 
   const otherArticles = await getOtherArticles(String(article._id));
 
-  const safeContent = sanitize(article.content);
+  const safeContent = sanitizeArticleHtml(article.content);
   const readingMinutes = getReadingMinutes(safeContent);
   const publishedDate = toDate(article.createdAt);
   const authorName = getAuthorName(article.author);
