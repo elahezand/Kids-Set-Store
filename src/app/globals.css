@@ -327,12 +327,45 @@
     box-shadow: 0 12px 28px -20px rgb(0 0 0 / 45%);
   }
 
-  .auth-shell.storefront-auth {
-    @apply rounded-none border-none bg-shop-surface shadow-none dark:bg-ink-900;
+  .storefront-canvas {
+    --storefront-dot-warm: rgb(187 132 106 / 13%);
+    --storefront-dot-cream: rgb(195 154 114 / 10%);
+    background-image:
+      radial-gradient(circle at 18px 18px, var(--storefront-dot-warm) 8px, transparent 9px),
+      radial-gradient(circle at 18px 18px, var(--storefront-dot-cream) 11px, transparent 12px);
+    background-size: 132px 132px;
+    background-position: 0 0, 66px 66px;
+  }
+
+  .dark .storefront-canvas {
+    --storefront-dot-warm: rgb(237 172 151 / 11%);
+    --storefront-dot-cream: rgb(244 227 205 / 8%);
+  }
+
+  .storefront-auth-page {
+    @apply grid min-h-[calc(100svh-72px)] items-center;
+  }
+
+  .storefront-auth {
+    @apply relative z-1 mx-auto w-full max-w-[540px] overflow-hidden bg-shop-surface text-text-dark dark:bg-ink-900 dark:text-white;
+    box-shadow: 0 18px 45px -30px rgb(75 46 38 / 40%);
+  }
+
+  .storefront-auth__header {
+    @apply relative flex min-h-24 items-center justify-center overflow-hidden bg-shop-cream text-shop-brown sm:min-h-28 dark:bg-ink-800 dark:text-coral-300;
+  }
+
+  .storefront-auth__shirt {
+    @apply pointer-events-none absolute -right-4 -bottom-11 size-36 rotate-[-18deg] opacity-20 sm:right-0 sm:size-44;
+    stroke-width: 0.8;
+  }
+
+  .storefront-auth__form {
+    @apply min-w-0 px-3 py-3 sm:px-7 sm:py-5;
   }
 
   .storefront-auth .auth-card {
-    @apply rounded-none border-none bg-transparent shadow-none;
+    @apply rounded-none border-none bg-transparent p-4 shadow-none sm:p-6;
   }
 
   .page-container {
@@ -372,10 +405,6 @@
 
   .section-link {
     @apply flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-brand-300 dark:hover:bg-brand-500/10 sm:text-base;
-  }
-
-  .auth-shell {
-    @apply relative z-1 mx-auto grid w-full max-w-[1100px] grid-cols-1 items-center gap-0 overflow-hidden rounded-[2rem] border border-brand-100 bg-white shadow-float dark:border-brand-800 dark:bg-ink-800 md:grid-cols-2;
   }
 
   .auth-card {
@@ -787,10 +816,6 @@ html.dark .swal-title {
 
 html.dark .swal-text {
   color: var(--color-gray-400);
-}
-
-.leaflet-control-attribution {
-  display: none !important;
 }
 
 .rich-editor .ProseMirror {

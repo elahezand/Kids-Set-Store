@@ -174,15 +174,15 @@ export default async function Page({ params }: ArticlePageProps) {
             </div>
 
             {article.cover && (
-              <div className="mb-6 overflow-hidden rounded-xl">
+              <div className="mx-auto mb-6 max-w-[560px]">
                 <Image
                   src={article.cover}
                   alt={article.title}
                   width={800}
                   height={450}
-                  sizes="(min-width: 1024px) 60vw, 100vw"
+                  sizes="(min-width: 640px) 560px, 100vw"
                   priority
-                  className="h-auto w-full rounded-xl object-cover"
+                  className="mx-auto h-auto max-h-[360px] w-auto max-w-full rounded-xl object-contain"
                 />
               </div>
             )}

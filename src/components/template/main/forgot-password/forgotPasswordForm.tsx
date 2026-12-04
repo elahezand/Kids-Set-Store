@@ -61,7 +61,7 @@ export default function ForgotPasswordForm() {
   const resetErrors = resetForm.formState.errors;
 
   return (
-    <AuthShell image="/images/55694782091264d5234a0dad5cbf505a.jpg">
+    <AuthShell>
       <div className="auth-card">
         {!phoneNumber ? (
           <form

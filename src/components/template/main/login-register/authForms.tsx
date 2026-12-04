@@ -10,7 +10,7 @@ const AuthForms = () => {
   const [mode, setMode] = useState<Exclude<AuthMode, "sms">>("login");
 
   return (
-    <AuthShell image="/images/76ba6563b561fc2d6f5ec0c89377dcde.jpg">
+    <AuthShell>
       {mode === "login" ? (
         <LoginForm showRegisterForm={() => setMode("register")} />
       ) : (

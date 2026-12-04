@@ -15,7 +15,7 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
         Skip to content
       </a>
       <Navbar />
-      <main id="main-content" className="min-h-[60vh] flex-1 pt-[72px]">
+      <main id="main-content" className="storefront-canvas min-h-[60vh] flex-1 pt-[72px]">
         {children}
       </main>
       <ShowFooter info={info} />
