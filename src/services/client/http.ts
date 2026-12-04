@@ -16,8 +16,16 @@ export interface AuthError extends Error {
   _authToastShown?: boolean;
 }
 
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+const loopbackHost = /^(?:localhost|127\.0\.0\.1|\[::1\])$/i;
+const loopbackUrl = /^(?:https?:)?\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?=[:/?#]|$)/i;
+const useSameOriginApi =
+  typeof window !== "undefined" &&
+  !loopbackHost.test(window.location.hostname) &&
+  loopbackUrl.test(configuredApiUrl ?? "");
+
 export const http = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "/api",
+  baseURL: useSameOriginApi ? "/api" : configuredApiUrl || "/api",
   withCredentials: true,
 });
 
