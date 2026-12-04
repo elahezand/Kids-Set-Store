@@ -1,8 +1,16 @@
 import { randomUUID } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
+import connectToDB from "@/configs/db";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public/uploads");
+const UPLOAD_COLLECTION = "uploaded_images";
+
+export async function readStoredImage(filename) {
+  const { connection } = await connectToDB();
+  const image = await connection.db.collection(UPLOAD_COLLECTION).findOne({ filename });
+  return image ? Buffer.from(image.bytes.value()) : null;
+}
 
 const detectImageType = (buffer) => {
   if (buffer.length < 12) return null;
@@ -21,6 +29,12 @@ export const saveImage = async (file, allowed = ["jpg", "png", "webp", "avif"]) 
   if (!type || !allowed.includes(type)) return null;
 
   const filename = `${Date.now()}-${randomUUID().slice(0, 8)}.${type}`;
+  if (process.env.VERCEL === "1") {
+    const { connection } = await connectToDB();
+    await connection.db.collection(UPLOAD_COLLECTION).insertOne({ filename, bytes: buffer });
+    return `/uploads/${filename}`;
+  }
+
   await mkdir(UPLOAD_DIR, { recursive: true });
   await writeFile(path.join(UPLOAD_DIR, filename), buffer);
 

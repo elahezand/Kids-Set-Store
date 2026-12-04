@@ -1,5 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { readStoredImage } from "@/utils/serverFile";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public/uploads");
 
@@ -20,18 +21,27 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
   const type = TYPES[path.extname(file).toLowerCase()];
   if (!type) return new Response("Not found", { status: 404 });
 
+  let body: Uint8Array<ArrayBuffer>;
   try {
     const info = await stat(file);
     if (!info.isFile()) return new Response("Not found", { status: 404 });
-    const body = await readFile(file);
-    return new Response(body, {
-      headers: {
-        "Content-Type": type,
-        "Content-Length": String(info.size),
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
-    });
-  } catch {
-    return new Response("Not found", { status: 404 });
+    body = new Uint8Array(await readFile(file));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    if (process.env.VERCEL !== "1" || parts.length !== 1 || !/^\d+-[a-f0-9]{8}\.(jpg|png|webp|avif)$/.test(parts[0])) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    const stored = await readStoredImage(parts[0]);
+    if (!stored) return new Response("Not found", { status: 404 });
+    body = new Uint8Array(stored);
   }
+
+  return new Response(body, {
+    headers: {
+      "Content-Type": type,
+      "Content-Length": String(body.byteLength),
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
+  });
 }
