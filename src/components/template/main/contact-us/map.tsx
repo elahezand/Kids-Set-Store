@@ -1,63 +1,70 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import "leaflet/dist/leaflet.css";
 import type { Map as LeafletMap } from "leaflet";
 
 const POSITION: [number, number] = [51.505, -0.09];
-const ZOOM = 13;
+const LOCATION_URL = "https://www.openstreetmap.org/?mlat=51.505&mlon=-0.09#map=13/51.505/-0.09";
 
 export default function Map() {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    let map: LeafletMap | null = null;
-    let resize: ResizeObserver | null = null;
-    let cancelled = false;
+    let disposed = false;
+    let map: LeafletMap | undefined;
 
-    (async () => {
-      const L = (await import("leaflet")).default;
+    void import("leaflet").then(
+      ({ default: L }) => {
+        if (disposed || !container.isConnected) return;
 
-      if (cancelled || !containerRef.current) return;
+        map = L.map(container, {
+          center: POSITION,
+          zoom: 13,
+          scrollWheelZoom: false,
+          zoomAnimation: false,
+          fadeAnimation: false,
+          markerZoomAnimation: false,
+        });
 
-      map = L.map(container, { center: POSITION, zoom: ZOOM, scrollWheelZoom: false });
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          maxZoom: 19,
+        }).addTo(map);
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }).addTo(map);
-
-      const icon = L.icon({
-        iconUrl: markerIcon.src,
-        iconRetinaUrl: markerIcon2x.src,
-        shadowUrl: markerShadow.src,
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41],
-      });
-
-      L.marker(POSITION, { icon }).addTo(map).bindPopup("SET-KIDS");
-
-      resize = new ResizeObserver(() => map?.invalidateSize());
-      resize.observe(container);
-    })();
+        L.circleMarker(POSITION, {
+          radius: 8,
+          color: "#fff",
+          fillColor: "#a84d3f",
+          fillOpacity: 1,
+          weight: 3,
+        }).addTo(map).bindTooltip("SET KIDS");
+      },
+      () => {
+        // The directions link remains available when the map cannot load.
+      },
+    );
 
     return () => {
-      cancelled = true;
-      resize?.disconnect();
-      if (map) {
-        map.off();
-        map.remove();
-        map = null;
-      }
+      disposed = true;
+      map?.remove();
     };
   }, []);
 
-  return <div ref={containerRef} className="h-full min-h-[350px] w-full" aria-label="Store location map" />;
+  return (
+    <div className="relative h-full min-h-[350px]">
+      <div ref={containerRef} className="absolute inset-0 z-0" aria-label="Store location map" />
+      <a
+        href={LOCATION_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="absolute top-3 right-3 z-1 bg-shop-surface px-3 py-2 text-sm font-medium text-shop-brown shadow-card dark:bg-ink-900 dark:text-white"
+      >
+        Open in OpenStreetMap
+      </a>
+    </div>
+  );
 }

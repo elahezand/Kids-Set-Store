@@ -3,7 +3,7 @@ import Image from "next/image";
 import { LuMail, LuMapPin, LuPhone } from "react-icons/lu";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import ContactForm from "@/components/template/main/contact-us/contactForm";
-import MapLoader from "@/components/template/main/contact-us/mapLoader";
+import Map from "@/components/template/main/contact-us/map";
 import connectToDB from "@/configs/db";
 import infoService from "@/services/server/public/info";
 import type { Metadata } from "next";
@@ -81,7 +81,7 @@ export default async function ContactPage() {
           <ContactForm />
         </div>
         <div className="h-[350px] overflow-hidden sm:h-[450px] md:h-full">
-          <MapLoader />
+          <Map />
         </div>
       </div>
     </div>
