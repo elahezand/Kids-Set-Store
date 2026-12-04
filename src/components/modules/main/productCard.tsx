@@ -3,18 +3,16 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FaStar } from "react-icons/fa";
-import { LuCheck, LuShoppingCart, LuSlidersHorizontal } from "react-icons/lu";
+import { LuArrowUpRight, LuCheck, LuLoaderCircle, LuPlus, LuStar } from "react-icons/lu";
 import AddToFavorite from "@/components/modules/main/addToFavorite";
 import { useAddToCart } from "@/services/client/cart";
 import { PLACEHOLDER_IMAGE, ROUTES } from "@/utils/constants";
 import { formatPrice } from "@/utils/format";
 import type { ProductCardData } from "@/types";
 
-const IMAGE_SIZES = "(min-width: 1280px) 20vw, (min-width: 768px) 25vw, 50vw";
-
-const buttonBase =
-  "flex h-10 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold transition active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ink-900/40 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed dark:focus-visible:ring-white/50 dark:focus-visible:ring-offset-ink-900";
+const IMAGE_SIZES = "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw";
+const ACTION =
+  "flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-start text-xs font-bold transition-colors sm:text-sm";
 
 export default function ProductCard({
   _id,
@@ -24,13 +22,14 @@ export default function ProductCard({
   price,
   originalPrice,
   score = 0,
+  discount,
   variantsCount = 0,
+  priceVaries = variantsCount > 1,
   defaultVariantId = null,
   inStock = true,
 }: ProductCardData) {
   const href = ROUTES.product(_id);
-  const needsChoice = variantsCount > 1;
-  const { mutate: addToCart, isPending } = useAddToCart();
+  const { mutate: addToCart, isPending, signInHref } = useAddToCart();
   const [justAdded, setJustAdded] = useState(false);
 
   useEffect(() => {
@@ -39,118 +38,127 @@ export default function ProductCard({
     return () => clearTimeout(timer);
   }, [justAdded]);
 
-  const hasDiscount = originalPrice !== null && originalPrice > price;
-  const discount = hasDiscount ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
+  const hasDiscount = !priceVaries && variantsCount <= 1 && originalPrice !== null && originalPrice > price;
 
   const handleAdd = () => {
     if (isPending || !inStock) return;
     addToCart(
       { items: [{ productId: _id, variantId: defaultVariantId, quantity: 1 }] },
-      { onSuccess: () => setJustAdded(true) }
+      {
+        onSuccess: () => setJustAdded(true),
+      }
     );
   };
 
-  const buttonColor = !inStock
-    ? "bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-400"
-    : justAdded
-      ? "bg-success-500 text-white"
-      : "bg-brand-600 text-white hover:bg-brand-700";
-
   return (
-    <article className="group relative flex h-full flex-col rounded-3xl bg-white p-2.5 ring-1 ring-gray-200/70 transition-shadow duration-300 hover:shadow-float sm:p-3 dark:bg-ink-800 dark:ring-white/5">
-      <Link
-        href={href}
-        aria-label={name}
-        className={`relative block aspect-square overflow-hidden rounded-2xl focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none bg-gray-50 dark:bg-white/5`}
-      >
-        <Image
-          fill
-          src={img || PLACEHOLDER_IMAGE}
-          alt={name}
-          sizes={IMAGE_SIZES}
-          className={`object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
-            inStock ? "" : "opacity-50 grayscale"
-          }`}
-        />
-        {hoverImg && inStock && (
-          <Image
-            fill
-            src={hoverImg}
-            alt=""
-            sizes={IMAGE_SIZES}
-            className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-          />
-        )}
-
-        {discount > 0 && (
-          <span className="absolute top-2 left-2 rounded-full bg-coral-600 px-2.5 py-1 text-xs font-bold text-white shadow-card tabular-nums">
-            {discount}% off
-          </span>
-        )}
-      </Link>
-
-      <div className="absolute top-4 right-4 z-10 sm:top-4.5 sm:right-4.5">
-        <AddToFavorite productId={_id} compact />
-      </div>
-
-      <div className="flex flex-1 flex-col px-1 pt-3">
+    <article className="flex h-full min-w-0 flex-col bg-shop-surface dark:bg-ink-900">
+      <div className="relative">
         <Link
           href={href}
-          className="line-clamp-2 min-h-10 text-sm leading-5 font-semibold text-gray-900 hover:underline dark:text-gray-100"
+          aria-label={name}
+          className="group relative block aspect-[4/5] overflow-hidden bg-brand-50 focus-visible:-outline-offset-2 dark:bg-ink-800"
         >
-          {name}
+          <Image
+            fill
+            src={img || PLACEHOLDER_IMAGE}
+            alt=""
+            sizes={IMAGE_SIZES}
+            className={`object-cover ${inStock ? "" : "opacity-65"}`}
+          />
+          {hoverImg && inStock && (
+            <Image
+              fill
+              src={hoverImg}
+              alt=""
+              sizes={IMAGE_SIZES}
+              className="hidden object-cover opacity-0 motion-safe:transition-opacity [@media(hover:hover)]:block group-hover:opacity-100"
+            />
+          )}
         </Link>
 
-        <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-          <div className="flex min-w-0 flex-col">
-            {hasDiscount && <span className="price-old text-xs">{formatPrice(originalPrice)}</span>}
-            <span className="price text-base sm:text-lg">{formatPrice(price)}</span>
-          </div>
-
-          {score > 0 && (
-            <span className="mb-1 flex shrink-0 items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-              <FaStar className="size-3.5 text-sun-500" aria-hidden="true" />
-              <span>
-                <span className="sr-only">Rated </span>
-                {score}
-                <span className="sr-only"> out of 5</span>
-              </span>
+        {discount && (
+          <span className="pointer-events-none absolute start-2 top-0 z-10 flex flex-col items-center">
+            <span aria-hidden="true" className="h-3 w-0.5 bg-brand-900 dark:bg-shop-cream" />
+            <span className="flex min-w-14 flex-col items-center gap-1 bg-brand-700 px-2 pt-2 pb-2.5 text-xs leading-none font-bold text-shop-cream tabular-nums [clip-path:polygon(20%_0,80%_0,100%_20%,100%_100%,0_100%,0_20%)]">
+              <span aria-hidden="true" className="size-1 rounded-full bg-shop-cream" />
+              {discount.varies && <span className="text-[9px] font-medium">Up to</span>}
+              <span>{discount.percent}% off</span>
             </span>
-          )}
+          </span>
+        )}
+        <div className="absolute end-2 top-2">
+          <AddToFavorite productId={_id} compact />
         </div>
       </div>
 
-      <div className="mt-3">
-        {needsChoice ? (
+      <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+        <div className="flex flex-1 flex-col gap-2">
           <Link
             href={href}
-            className={`${buttonBase} ${inStock ? "bg-brand-600 text-white hover:bg-brand-700" : buttonColor}`}
-            aria-label={`Choose options for ${name}`}
+            className="line-clamp-2 text-sm leading-snug font-bold text-shop-brown hover:underline sm:text-base dark:text-shop-cream"
           >
-            <LuSlidersHorizontal className="size-4" />
-            options
+            {name}
+          </Link>
+          <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="relative bg-brand-100 py-1 ps-4 pe-2 text-sm font-bold text-brand-700 tabular-nums [clip-path:polygon(0_50%,0.6rem_0,100%_0,100%_100%,0.6rem_100%)] sm:text-base dark:bg-ink-700 dark:text-shop-cream">
+                <span
+                  aria-hidden="true"
+                  className="absolute start-1.5 top-1/2 size-1 -translate-y-1/2 rounded-full bg-shop-surface dark:bg-ink-900"
+                />
+                {priceVaries ? "From " : ""}
+                {formatPrice(price)}
+              </span>
+              {hasDiscount && (
+                <del className="text-xs text-gray-600 tabular-nums dark:text-gray-400">
+                  {formatPrice(originalPrice)}
+                </del>
+              )}
+            </div>
+            {score > 0 && (
+              <span
+                aria-label={`Rated ${score} out of 5`}
+                className="flex items-center gap-1 text-xs text-gray-700 dark:text-gray-300"
+              >
+                <LuStar aria-hidden="true" className="size-3.5 fill-brand-300 text-brand-700 dark:text-brand-300" />
+                {score}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {!inStock ? (
+          <p className={`${ACTION} bg-gray-100 text-gray-700 dark:bg-ink-800 dark:text-gray-300`}>Sold out</p>
+        ) : signInHref ? (
+          <Link href={signInHref} className={`${ACTION} bg-brand-700 text-white hover:bg-brand-800`}>
+            Sign in to add
+          </Link>
+        ) : variantsCount > 1 ? (
+          <Link
+            href={href}
+            aria-label={`Choose options for ${name}`}
+            className={`${ACTION} bg-brand-100 text-shop-brown hover:bg-brand-200 dark:bg-ink-800 dark:text-shop-cream dark:hover:bg-ink-700`}
+          >
+            Choose options <LuArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
         ) : (
           <button
             type="button"
             onClick={handleAdd}
-            disabled={isPending || !inStock}
-            className={`${buttonBase} ${buttonColor}`}
-            aria-label={inStock ? `Add ${name} to cart` : `${name} is sold out`}
+            disabled={isPending}
+            className={`${ACTION} text-white disabled:opacity-70 ${justAdded ? "bg-success-800" : "bg-brand-700 hover:bg-brand-800"}`}
           >
-            {justAdded ? (
-              <LuCheck className="size-4" />
-            ) : isPending ? (
-              <span
-                className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent"
-                aria-hidden="true"
-              />
-            ) : inStock ? (
-              <LuShoppingCart className="size-4" />
-            ) : null}
             <span aria-live="polite">
-              {!inStock ? "Sold out" : justAdded ? "Added" : isPending ? "Adding..." : "Add to cart"}
+              {justAdded ? "Added" : isPending ? "Adding…" : "Add to bag"}
+              <span className="sr-only"> {name}</span>
             </span>
+            {isPending ? (
+              <LuLoaderCircle aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin" />
+            ) : justAdded ? (
+              <LuCheck aria-hidden="true" className="size-4 shrink-0" />
+            ) : (
+              <LuPlus aria-hidden="true" className="size-4 shrink-0" />
+            )}
           </button>
         )}
       </div>

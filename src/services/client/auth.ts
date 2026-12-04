@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { usePost } from "@/services/client/query";
+import { safeShoppingReturn } from "@/utils/shoppingLogin";
 import { ROUTES } from "@/utils/constants";
 import type {
   ApiSuccess,
@@ -21,7 +22,8 @@ const useAfterLogin = (message: string, redirectTo = "/") => {
   const router = useRouter();
   return () => {
     toast.success(message);
-    router.replace(redirectTo);
+    const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+    router.replace(safeShoppingReturn(returnTo) ?? redirectTo);
     router.refresh();
   };
 };

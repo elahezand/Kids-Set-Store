@@ -40,11 +40,13 @@ const Price = ({ price, originalPrice }: { price: number; originalPrice: number 
 
   return (
     <div className="flex flex-wrap items-baseline gap-3">
-      <span className="font-shabnam-bold text-4xl leading-none text-brand-600">{formatPrice(price)}</span>
+      <span className="font-shabnam-bold text-4xl leading-none text-brand-600 dark:text-brand-200">
+        {formatPrice(price)}
+      </span>
       {originalPrice !== null && (
         <>
           <span className="text-lg text-gray-400 line-through">{formatPrice(originalPrice)}</span>
-          <span className="rounded-full bg-coral-300 px-2.5 py-0.5 text-sm font-semibold text-white">-{percent}%</span>
+          <span className="rounded-full bg-brand-700 px-2.5 py-0.5 text-sm font-semibold text-white">-{percent}%</span>
         </>
       )}
     </div>
@@ -99,7 +101,7 @@ const VariantSelector = ({ options, variants, selectedAttributes, onSelect }: Va
                     onClick={() => onSelect(attribute, value)}
                     className={`flex min-h-[44px] min-w-[52px] items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 ${
                       isActive
-                        ? "border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-500"
+                        ? "border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-500 dark:border-brand-300 dark:bg-ink-700 dark:text-shop-cream dark:ring-brand-400"
                         : "border-gray-300 hover:border-brand-400 dark:border-white/20"
                     } ${available ? "" : "opacity-50 line-through"}`}
                   >
@@ -127,9 +129,10 @@ interface DetailsProps {
   commentsCount: number;
   selection: VariantSelection;
   isFavorited?: boolean;
+  initialQuantity?: number;
 }
 
-const Details = ({ product, commentsCount, selection, isFavorited }: DetailsProps) => {
+const Details = ({ product, commentsCount, selection, isFavorited, initialQuantity }: DetailsProps) => {
   const shareLinks = useMemo(
     () =>
       buildShareLinks({
@@ -157,6 +160,15 @@ const Details = ({ product, commentsCount, selection, isFavorited }: DetailsProp
         <p className="max-w-prose text-[15px] leading-7 text-gray-600 dark:text-gray-300">{product.shortDescription}</p>
       )}
 
+      {options.some(([attribute]) => /size/i.test(attribute)) && (
+        <Link
+          href={ROUTES.sizeGuide}
+          className="self-start text-sm font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-200"
+        >
+          Size guide
+        </Link>
+      )}
+
       <VariantSelector
         options={options}
         variants={product.variants}
@@ -171,6 +183,7 @@ const Details = ({ product, commentsCount, selection, isFavorited }: DetailsProp
             productId={product._id}
             variantId={selected?._id ?? null}
             maxQty={selected?.stock}
+            initialQuantity={initialQuantity}
             disabled={!inStock}
           />
         </div>
@@ -187,7 +200,7 @@ const Details = ({ product, commentsCount, selection, isFavorited }: DetailsProp
             <Link
               key={category._id ?? category.slug}
               href={ROUTES.category(category.slug)}
-              className="text-brand-500 hover:text-coral-300 hover:underline"
+              className="text-brand-700 hover:underline dark:text-brand-300 dark:hover:text-shop-cream"
             >
               {category.title}
             </Link>
@@ -218,7 +231,7 @@ const Details = ({ product, commentsCount, selection, isFavorited }: DetailsProp
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Share on ${name}`}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-brand-600 transition hover:-translate-y-0.5 hover:bg-brand-400 hover:text-white dark:border-white/20"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-brand-600 transition hover:-translate-y-0.5 hover:bg-brand-400 hover:text-white dark:border-white/20 dark:text-brand-300 dark:hover:bg-brand-700"
             >
               <Icon className="text-base" />
             </a>

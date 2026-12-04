@@ -20,6 +20,8 @@ const orderItemSchema = new Schema({
     sku: { type: String, default: null },
   },
 
+  isCanceled: { type: Boolean, default: false },
+  canceledAt: { type: Date, default: null },
   stockReserved: { type: Boolean, default: false },
   estimatedShipBy: { type: Date, default: null },
 });
@@ -48,10 +50,11 @@ const pricingSchema = new Schema(
 
 const shippingAddressSchema = new Schema(
   {
-    name: { type: String, required: true, trim: true },
-    postalCode: { type: String, required: true },
+    fullName: { type: String, trim: true },
+    name: { type: String, trim: true, required() { return !this.fullName; } },
+    postalCode: { type: String, default: null },
     address: { type: String, required: true, trim: true },
-    state: { type: String, required: true },
+    state: { type: String },
     city: { type: String, required: true },
     phone: { type: String, default: null },
   },
@@ -60,15 +63,18 @@ const shippingAddressSchema = new Schema(
 
 const orderSchema = new Schema(
   {
+    orderNumber: { type: String, default: () => "SK-" + new Types.ObjectId().toHexString().toUpperCase() },
     user: { type: Types.ObjectId, ref: "User", required: true, index: true },
     items: {
       type: [orderItemSchema],
       validate: [(arr) => arr.length > 0, "Order items required"],
     },
+    discountCode: { type: String, default: null },
+    couponId: { type: Types.ObjectId, ref: "Coupon", default: null },
     coupon: { type: orderCouponSchema, default: null },
     pricing: { type: pricingSchema, required: true },
     shippingAddress: { type: shippingAddressSchema, required: true },
-    paymentMethod: { type: String, enum: ["cash", "zarinpal", "wallet"], required: true },
+    paymentMethod: { type: String, enum: ["online", "cash", "zarinpal", "wallet"], required: true },
     paymentStatus: {
       type: String,
       enum: ["pending", "paid", "failed", "refunded"],
@@ -84,6 +90,16 @@ const orderSchema = new Schema(
       enum: ["created", "processing", "shipped", "completed", "cancelled"],
       default: "created",
     },
+    statusHistory: { type: [{
+      _id: false,
+      status: { type: String, required: true },
+      by: { type: String, enum: ["user", "admin", "system"], default: "system" },
+      at: { type: Date, default: Date.now },
+    }], default: undefined },
+    gatewayState: { type: String, enum: ["not-started", "starting", "ready", "failed", "unknown"], default: "not-started" },
+    paymentDeadline: { type: Date, default: null },
+    gatewayStartedAt: { type: Date, default: null },
+    amountRials: { type: Number, default: null },
     couponCounted: { type: Boolean, default: false },
     fundsReleasedAt: { type: Date, default: null },
     revertedAt: { type: Date, default: null },
@@ -96,18 +112,28 @@ const orderSchema = new Schema(
     cashOverdueNotifiedAt: { type: Date, default: null },
     refundedAt: { type: Date, default: null },
     refundAmount: { type: Number, default: 0, min: 0 },
+    buyerConfirmedAt: { type: Date, default: null },
+    canceledAt: { type: Date, default: null },
+    canceledBy: { type: String, enum: ["user", "admin", "system", null], default: null },
+    cancelReason: { type: String, default: null },
+    verifyLockedUntil: { type: Date, default: null },
+    refundDestination: { type: String, enum: ["wallet", "gateway", null], default: null },
+    refundStatus: { type: String, enum: ["none", "required", "refunded"], default: "none" },
     isDelivered: { type: Boolean, default: false },
     deliveredAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false }
 );
 
+orderSchema.index({ orderNumber: 1 }, { unique: true, partialFilterExpression: { orderNumber: { $type: "string" } } });
+orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index(
   { user: 1, idempotencyKey: 1 },
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } }
 );
 orderSchema.index({ "payment.authority": 1 });
+orderSchema.index({ paymentStatus: 1, paymentDeadline: 1, _id: 1 });
 
 const notifyStatus = (userId, orderId, status) =>
   notifyUser(userId, orderStatusMessage(orderId, status), {
@@ -117,6 +143,10 @@ const notifyStatus = (userId, orderId, status) =>
 
 orderSchema.pre("save", function () {
   this._statusChanged = this.isModified("status");
+  if (this._statusChanged) {
+    this.statusHistory ??= [];
+    this.statusHistory.push({ status: this.status, by: this.$locals.statusActor ?? "system" });
+  }
 });
 
 orderSchema.post("save", async function (doc) {
@@ -126,6 +156,12 @@ orderSchema.post("save", async function (doc) {
 async function rememberPrevStatus() {
   const doc = await this.model.findOne(this.getQuery()).select("status").lean();
   this._prevStatus = doc?.status;
+  const status = newStatusOf(this);
+  if (doc && status && status !== doc.status) {
+    const update = this.getUpdate();
+    update.$push ??= {};
+    update.$push.statusHistory ??= { status, by: "system", at: new Date() };
+  }
 }
 
 const newStatusOf = (query) => {

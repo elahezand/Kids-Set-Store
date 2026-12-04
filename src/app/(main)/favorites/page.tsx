@@ -1,3 +1,4 @@
+import { shoppingLoginHref } from "@/utils/shoppingLogin";
 import { redirect } from "next/navigation";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import FavoriteItems from "@/components/template/main/favorites/favoriteItems";
@@ -23,13 +24,18 @@ export default async function FavoritesPage() {
   await connectToDB();
 
   const user = await getMe();
-  if (!user) redirect(ROUTES.login);
+  if (!user) redirect(shoppingLoginHref(ROUTES.favorites));
   const result = (await favoriteService.getUserFavorites(user._id, { limit: LIMIT })) as FavoritesResult;
 
   return (
     <div className="page-container">
       <Breadcrumb route="favorites" title="Favorites" />
-      <FavoriteItems initialPage={toInitialPage(result, LIMIT)} limit={LIMIT} />
+      <header className="shop-heading-band storefront-heading">
+        <h1>Favorites</h1>
+      </header>
+      <div className="storefront-surface">
+        <FavoriteItems initialPage={toInitialPage(result, LIMIT)} limit={LIMIT} />
+      </div>
     </div>
   );
 }

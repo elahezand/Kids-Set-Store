@@ -29,3 +29,24 @@ export async function DELETE(request, { params }) {
     return handleRouteError(error);
   }
 }
+
+export async function PATCH(request, { params }) {
+  try {
+    await connectToDB();
+    const user = await authUser();
+    if (!user || user.status === "expired") return jsonError("Unauthorized", 401);
+
+    const { itemId } = await params;
+    const body = await request.json().catch(() => null);
+    const quantity = body?.quantity;
+    if (!/^[a-f0-9]{24}$/i.test(itemId) || !Number.isSafeInteger(quantity) || quantity < 1) {
+      return jsonError("A valid cart item and positive integer quantity are required", 400);
+    }
+
+    const result = await cartService.setQuantity(user._id, itemId, quantity);
+    if (!result.success) return jsonError(result.message, result.status, result.details);
+    return respond({ success: true, data: result.data });
+  } catch (error) {
+    return handleRouteError(error);
+  }
+}

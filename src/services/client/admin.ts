@@ -90,6 +90,22 @@ export const useUpdateOrder = ({ onDone }: { onDone?: () => void } = {}) => {
   });
 };
 
+export const useCancelOrderItem = (onDone: () => void) => {
+  const afterChange = useAfterChange();
+  return usePatch<ApiSuccess<AdminOrder>, { orderId: Id; item: Id }>(
+    ({ orderId }) => "/admin/order/" + orderId + "/cancel-item",
+    { onSuccess: () => { afterChange("Item cancelled", queryKeys.admin.orders()); onDone(); } }
+  );
+};
+
+export const useCheckOrderRefund = () => {
+  const afterChange = useAfterChange();
+  return usePatch<ApiSuccess<AdminOrder>, Id>(
+    (id) => "/admin/order/" + id + "/check-refund",
+    { onSuccess: () => afterChange("Gateway refund confirmed", queryKeys.admin.orders()) }
+  );
+};
+
 export const useShipOrder = ({ onDone }: { onDone?: () => void } = {}) => {
   const afterChange = useAfterChange();
   return usePatch<ApiSuccess<AdminOrder>, ShipOrderPayload>(({ orderId }) => `/admin/order/${orderId}/ship`, {

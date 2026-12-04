@@ -9,7 +9,7 @@ services:
       - "3000:3000"
     env_file: .env
     environment:
-      MONGO_URL: mongodb://mongo:27017/setkids
+      MONGO_URL: mongodb://mongo:27017/setkids?replicaSet=rs0
       REDIS_HOST: redis
       REDIS_PORT: 6379
     volumes:
@@ -23,10 +23,11 @@ services:
 
   mongo:
     image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status() } catch (e) { if (e.code !== 94) quit(1); rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}) }; quit(db.hello().isWritablePrimary ? 0 : 1)"]
       interval: 10s
       timeout: 5s
       retries: 5

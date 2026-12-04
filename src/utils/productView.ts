@@ -1,4 +1,5 @@
 import { PLACEHOLDER_IMAGE } from "@/utils/constants";
+import { calcFinalPrice } from "@/utils/pricing";
 import type {
   ProductCardData,
   ProductCategoryRef,
@@ -28,7 +29,7 @@ const serializeVariant = (variant: VariantDoc): ProductVariant => ({
   attributes: toPlainRecord(variant.attributes),
   price: Number(variant.price ?? 0),
   discount: Number(variant.discount ?? 0),
-  finalPrice: Number(variant.finalPrice ?? variant.price ?? 0),
+  finalPrice: Number(variant.finalPrice ?? calcFinalPrice(variant.price, variant.discount)),
   stock: Number(variant.stock ?? 0),
 });
 
@@ -42,9 +43,14 @@ export const toProductView = (product: ProductDoc | null | undefined): ProductVi
   const images = (product.images ?? []).filter(Boolean);
   const description = product.description ?? "";
 
-  const defaultVariant = variants.find((v) => v.stock > 0) ?? variants[0] ?? null;
+  const available = variants.filter((variant) => variant.stock > 0);
+  const priced = available.length ? available : variants;
+  const defaultVariant = priced.reduce<ProductVariant | null>(
+    (lowest, variant) => (!lowest || variant.finalPrice < lowest.finalPrice ? variant : lowest),
+    null
+  );
 
-  const price = product.minPrice || defaultVariant?.finalPrice || defaultVariant?.price || product.price || 0;
+  const price = defaultVariant?.finalPrice ?? product.minPrice ?? product.price ?? 0;
 
   const originalPrice = variants.find((v) => v.finalPrice === price && v.price > v.finalPrice)?.price ?? null;
 
@@ -78,7 +84,19 @@ export const toProductCard = (product: ProductDoc | null | undefined): ProductCa
   const view = toProductView(product);
   if (!view) return null;
 
-  const { _id, name, img, images, price, originalPrice, score, variantsCount, defaultVariantId, inStock } = view;
+  const { _id, name, img, images, variants, score, variantsCount, defaultVariantId, inStock } = view;
+  const available = variants.filter((variant) => variant.stock > 0);
+  const priced = available.length ? available : variants;
+  const prices = priced.map((variant) => variant.finalPrice);
+  const price = prices.length ? Math.min(...prices) : view.price;
+  const originalPrice =
+    priced.find((variant) => variant.finalPrice === price && variant.price > price)?.price ?? view.originalPrice;
+  const discounts = available.map(({ price: basePrice, finalPrice }) =>
+    basePrice > 0 && finalPrice >= 0 && finalPrice < basePrice
+      ? Math.round(((basePrice - finalPrice) / basePrice) * 100)
+      : 0
+  );
+  const discountPercent = Math.max(0, ...discounts);
 
   return {
     _id,
@@ -89,6 +107,11 @@ export const toProductCard = (product: ProductDoc | null | undefined): ProductCa
     originalPrice,
     score,
     variantsCount,
+    priceVaries: prices.some((variantPrice) => variantPrice > price),
+    discount:
+      discountPercent > 0
+        ? { percent: discountPercent, varies: discounts.some((percent) => percent < discountPercent) }
+        : undefined,
     defaultVariantId,
     inStock,
   };

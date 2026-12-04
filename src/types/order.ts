@@ -2,9 +2,15 @@ import type { Id, ISODate } from "./api";
 
 export type OrderStatus = "created" | "processing" | "shipped" | "completed" | "cancelled";
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
-export type PaymentMethod = "cash" | "zarinpal" | "wallet";
+export type PaymentMethod = "online" | "cash" | "zarinpal" | "wallet";
 
-export type CheckoutPaymentMethod = Extract<PaymentMethod, "cash" | "zarinpal">;
+export interface OnlineShippingAddress {
+  fullName: string;
+  phone: string;
+  city: string;
+  address: string;
+  postalCode?: string;
+}
 
 export interface ShippingAddress {
   name: string;
@@ -43,8 +49,12 @@ export interface OrderSummary {
 }
 
 export interface CheckoutPayload {
-  shippingAddress: ShippingAddress;
-  paymentMethod: CheckoutPaymentMethod;
+  cartId: string;
+  cartRevision: number;
+  expectedTotal: number;
+  expectedWalletCents: number;
+  shippingAddress: OnlineShippingAddress;
+  paymentMethod: "online";
   useWallet: boolean;
   idempotencyKey: string;
 }
@@ -56,8 +66,7 @@ export interface CheckoutResult {
 
 export type PaymentResultState = "paid" | "pending" | "failed";
 
-export interface CheckoutFormValues extends ShippingAddress {
-  paymentMethod: CheckoutPaymentMethod;
+export interface CheckoutFormValues extends OnlineShippingAddress {
   useWallet?: boolean;
 }
 
@@ -67,18 +76,21 @@ export interface OrderItem {
   quantity: number;
   finalPrice: number;
   productSnapshot: { title: string; image: string | null; slug: string | null };
+  isCanceled?: boolean;
   variantSnapshot?: { attributes: Record<string, string> | null; sku: string | null };
 }
 
 export interface OrderListItem extends OrderSummary {
   items: OrderItem[];
-  shippingAddress?: ShippingAddress;
+  shippingAddress?: Partial<ShippingAddress> & Partial<OnlineShippingAddress>;
   coupon?: { code: string } | null;
   trackingCode?: string | null;
   shippedAt?: ISODate | null;
   expectedDeliveryAt?: ISODate | null;
   isDelivered?: boolean;
   deliveredAt?: ISODate | null;
+  refundDestination?: "wallet" | "gateway" | null;
+  refundStatus?: "none" | "required" | "refunded";
   refundAmount?: number;
   refundedAt?: ISODate | null;
 }
@@ -94,9 +106,11 @@ export interface AdminOrderItem extends OrderItem {
 export interface AdminOrder extends Omit<OrderListItem, "user" | "items"> {
   user: { _id: Id; username?: string; phone?: string } | Id | null;
   items: AdminOrderItem[];
-  shippingAddress?: ShippingAddress;
+  shippingAddress?: Partial<ShippingAddress> & Partial<OnlineShippingAddress>;
   coupon?: { code: string } | null;
   isCashOverdue?: boolean;
+  refundDestination?: "wallet" | "gateway" | null;
+  refundStatus?: "none" | "required" | "refunded";
   refundAmount?: number;
   refundedAt?: ISODate | null;
   shippedAt?: ISODate | null;

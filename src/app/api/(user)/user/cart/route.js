@@ -70,7 +70,11 @@ export async function PATCH(request) {
     }
 
     const body = await readBody(request);
-    const result = await cartService.updateCart(user._id, body);
+    const result = await cartService.updateCart(user._id, {
+      items: body.items,
+      couponCode: body.couponCode,
+      removeCoupon: body.removeCoupon,
+    });
 
     if (!result.success) {
       return jsonError(result.message, result.status, result.details);

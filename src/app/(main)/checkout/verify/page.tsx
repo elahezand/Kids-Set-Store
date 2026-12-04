@@ -74,20 +74,22 @@ export default async function VerifyPaymentPage({ searchParams }: PageProps) {
 
   return (
     <div className="page-container">
-      <div className="card card-body mx-auto max-w-xl py-12 text-center text-text dark:text-gray-100">
-        <Icon className={`mx-auto mb-4 text-7xl ${state.color}`} aria-hidden="true" />
-        <h1 className="mb-2 text-2xl font-bold">{errorMessage ? "Payment not found" : state.title}</h1>
+      <div className="storefront-surface mx-auto max-w-xl text-center">
+        <Icon className={`mx-auto mb-5 size-14 ${state.color}`} aria-hidden="true" />
+        <h1 className="mb-2 text-3xl font-extrabold tracking-tight text-brand-900 dark:text-white">
+          {errorMessage ? "Payment not found" : state.title}
+        </h1>
         <p className="mb-6 text-gray-600 dark:text-gray-300">{errorMessage || state.text}</p>
 
         {isOwner && order && (
-          <dl className="mx-auto mb-8 grid max-w-sm grid-cols-2 gap-y-2 text-left text-sm">
-            <dt className="text-gray-500">Order</dt>
-            <dd className="text-right font-mono">#{String(order._id).slice(-6).toUpperCase()}</dd>
-            <dt className="text-gray-500">Amount</dt>
+          <dl className="mx-auto mb-8 grid max-w-sm grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-2xl bg-brand-50 p-4 text-left text-sm dark:bg-white/5">
+            <dt className="text-gray-600 dark:text-gray-400">Order</dt>
+            <dd className="text-right font-mono break-all">#{String(order._id).slice(-6).toUpperCase()}</dd>
+            <dt className="text-gray-600 dark:text-gray-400">Amount</dt>
             <dd className="text-right">{formatPrice(order.pricing?.total)}</dd>
             {order.payment?.refId && (
               <>
-                <dt className="text-gray-500">Reference</dt>
+                <dt className="text-gray-600 dark:text-gray-400">Reference</dt>
                 <dd className="text-right font-mono">{order.payment.refId}</dd>
               </>
             )}

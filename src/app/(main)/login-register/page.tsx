@@ -1,3 +1,4 @@
+import { safeShoppingReturn } from "@/utils/shoppingLogin";
 import { redirect } from "next/navigation";
 import AuthForms from "@/components/template/main/login-register/authForms";
 import { getMe } from "@/utils/auth/authGuard";
@@ -9,7 +10,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function LoginRegisterPage() {
-  if (await getMe()) redirect(ROUTES.dashboard.home);
+export default async function LoginRegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnTo?: string | string[] }>;
+}) {
+  const { returnTo } = await searchParams;
+  if (await getMe())
+    redirect(safeShoppingReturn(typeof returnTo === "string" ? returnTo : undefined) ?? ROUTES.dashboard.home);
   return <AuthForms />;
 }

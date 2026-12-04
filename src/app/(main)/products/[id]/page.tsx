@@ -42,7 +42,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   };
 }
 
-export default async function ProductPage({ params }: ProductPageProps) {
+export default async function ProductPage({ params, searchParams }: ProductPageProps) {
+  const { variant, quantity } = await searchParams;
   const { id } = await params;
 
   const product = await getProduct(id);
@@ -95,13 +96,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
         data-aos="fade-up"
         className="mx-auto flex max-w-[1200px] flex-col gap-16 pb-20 text-text sm:gap-20 lg:gap-28 lg:pb-28 dark:text-gray-100"
       >
-        <ProductContent product={view} commentsCount={commentsCount} isFavorited={isFavorited} />
+        <ProductContent
+          product={view}
+          commentsCount={commentsCount}
+          isFavorited={isFavorited}
+          initialVariantId={typeof variant === "string" ? variant : undefined}
+          initialQuantity={typeof quantity === "string" ? Number(quantity) : undefined}
+        />
 
-        <section id="comments" className="scroll-mt-28 border-t border-gray-200 pt-12 sm:pt-16 dark:border-white/10">
+        <section id="comments" className="storefront-surface scroll-mt-28">
           <Comments productId={view._id} total={commentsCount} isLoggedIn={Boolean(user)} />
         </section>
 
-        <section className="border-t border-gray-200 pt-12 sm:pt-16 dark:border-white/10">
+        <section className="storefront-surface">
           <RelatedProducts related={toProductCards(related)} />
         </section>
       </div>

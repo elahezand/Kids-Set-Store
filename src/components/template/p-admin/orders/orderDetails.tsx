@@ -2,10 +2,10 @@
 
 import { type FormEvent, useState } from "react";
 import Image from "next/image";
-import { LuBanknote, LuCircleCheck, LuClock, LuTruck, LuX } from "react-icons/lu";
+import { LuBanknote, LuClock, LuTruck, LuX } from "react-icons/lu";
 import ConfirmDialog from "@/components/modules/ui/confirmDialog";
 import Modal from "@/components/modules/ui/modal";
-import { useMarkOrderDelivered, useShipOrder, useUpdateOrder } from "@/services/client/admin";
+import { useCancelOrderItem, useCheckOrderRefund, useMarkOrderDelivered, useShipOrder, useUpdateOrder } from "@/services/client/admin";
 import { PLACEHOLDER_IMAGE } from "@/utils/constants";
 import { formatDate, formatPrice } from "@/utils/format";
 import {
@@ -13,7 +13,6 @@ import {
   AUTO_COMPLETE_DAYS,
   autoCompleteDate,
   ORDER_STATUS,
-  ORDER_STATUS_MOVES,
   canCancelOrder,
   cashReceivedText,
   paymentState,
@@ -44,16 +43,18 @@ const readShipForm = (event: FormEvent<HTMLFormElement>): ShipValues => {
 };
 
 export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
-  const [confirm, setConfirm] = useState<"cancel" | "cashComplete" | "complete" | null>(null);
+  const [confirm, setConfirm] = useState<"cancel" | "cashComplete" | "item" | null>(null);
   const [shippingOrder, setShippingOrder] = useState(false);
 
+  const cancelItem = useCancelOrderItem(() => setConfirm(null));
+  const checkRefund = useCheckOrderRefund();
   const update = useUpdateOrder({ onDone: () => setConfirm(null) });
   const delivered = useMarkOrderDelivered({ onDone: () => setConfirm(null) });
   const shipAll = useShipOrder({ onDone: () => setShippingOrder(false) });
 
   const status = ORDER_STATUS[order.status] ?? ORDER_STATUS.created;
   const payment = paymentState(order);
-  const moves = ORDER_STATUS_MOVES[order.status] ?? [];
+  const activeItems = order.items.filter((item) => !item.isCanceled);
   const canCancel = canCancelOrder(order);
   const isCash = order.paymentMethod === "cash";
   const canShip = order.status === "processing";
@@ -69,7 +70,8 @@ export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
 
   const confirmAction = () => {
     if (confirm === "cancel") update.mutate({ id, status: "cancelled" });
-    if (confirm === "cashComplete" || confirm === "complete") delivered.mutate(id);
+    if (confirm === "cashComplete") delivered.mutate(id);
+    if (confirm === "item" && activeItems.length === 1) cancelItem.mutate({ orderId: id, item: activeItems[0]._id });
   };
 
   return (
@@ -97,9 +99,9 @@ export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
             {address && (
               <div className="rounded-xl border border-gray-200 p-4 text-sm dark:border-white/10">
                 <p className="mb-1 text-xs font-semibold tracking-wide text-gray-600 uppercase">Ship to</p>
-                <p className="font-medium text-gray-900 dark:text-gray-100">{address.name}</p>
+                <p className="font-medium text-gray-900 dark:text-gray-100">{address.fullName ?? address.name}</p>
                 <p className="text-gray-700 dark:text-gray-400">
-                  {address.address}, {address.city}, {address.state} · {address.postalCode}
+                  {[address.address, address.city, address.state, address.postalCode].filter(Boolean).join(", ")}
                 </p>
                 {address.phone && <p className="text-gray-700 tabular-nums dark:text-gray-400">{address.phone}</p>}
               </div>
@@ -123,7 +125,7 @@ export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
                       />
                       <div className="min-w-0 flex-1 text-sm">
                         <p className="truncate font-medium text-gray-900 dark:text-gray-100">
-                          {item.productSnapshot?.title}
+                          {item.productSnapshot?.title} {item.isCanceled && "(Cancelled)"}
                         </p>
                         <p className="truncate text-xs text-gray-700 dark:text-gray-500">
                           {[attributesText(item), `× ${item.quantity}`].filter(Boolean).join(" · ")}
@@ -133,6 +135,9 @@ export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
                         <p className="text-sm font-semibold tabular-nums">
                           {formatPrice(item.finalPrice * item.quantity)}
                         </p>
+                        {canCancel && !item.isCanceled && activeItems.length === 1 && (
+                          <button type="button" className="btn btn-soft-danger mt-2" onClick={() => setConfirm("item")}>Cancel item</button>
+                        )}
                       </div>
                     </div>
                   </li>
@@ -178,11 +183,15 @@ export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
             </div>
           </dl>
 
-          {order.status === "cancelled" && (
+          {order.refundStatus === "required" && (
+            <button type="button" className="btn btn-secondary" disabled={checkRefund.isPending} onClick={() => checkRefund.mutate(id)}>Check gateway refund</button>
+          )}
+
+          {order.status === "cancelled" && order.refundStatus !== "required" && (
             <p className="flex items-center gap-2 rounded-xl bg-gray-50 p-3 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-400">
               <LuX className="size-4 shrink-0" />
               {order.refundAmount
-                ? `Cancelled - ${formatPrice(order.refundAmount)} was refunded to the customer's wallet${
+                ? `Cancelled - ${formatPrice(order.refundAmount)} was refunded ${order.refundDestination === "gateway" ? "through the gateway" : "to the customer's wallet"}${
                     order.refundedAt ? ` on ${formatDate(order.refundedAt)}` : ""
                   }.`
                 : "Cancelled - nothing was paid, so there was nothing to refund."}
@@ -238,7 +247,7 @@ export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
             />
           )}
 
-          {(canCancel || canShip || awaitingCash || (autoCompletes && moves.includes("completed"))) && (
+          {(canCancel || canShip || awaitingCash) && (
             <div className="flex flex-col-reverse gap-2 border-t border-gray-200 pt-4 sm:flex-row sm:justify-end dark:border-white/10">
               {canCancel && (
                 <button type="button" onClick={() => setConfirm("cancel")} className="btn btn-soft-danger">
@@ -255,11 +264,6 @@ export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
                   <LuBanknote className="size-4" /> Cash received · complete
                 </button>
               )}
-              {autoCompletes && moves.includes("completed") && (
-                <button type="button" onClick={() => setConfirm("complete")} className="btn btn-secondary">
-                  <LuCircleCheck className="size-4" /> Mark delivered now
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -272,18 +276,18 @@ export default function OrderDetails({ order, onClose }: OrderDetailsProps) {
             ? "Cancel this order?"
             : confirm === "cashComplete"
               ? "Cash received?"
-              : "Mark this order as delivered?"
+              : "Cancel this item?"
         }
         description={
           confirm === "cancel"
             ? "Reserved stock goes back to the store and anything already paid is refunded to the customer's wallet. This can't be undone."
             : confirm === "cashComplete"
               ? cashReceivedText(order)
-              : "The order is completed now instead of waiting for the customer, who is notified."
+              : "This is the only active item. Cancelling it also cancels the order."
         }
         confirmLabel={confirm === "cancel" ? "Cancel order" : "Confirm"}
-        danger={confirm === "cancel"}
-        loading={update.isPending || delivered.isPending}
+        danger={confirm === "cancel" || confirm === "item"}
+        loading={update.isPending || delivered.isPending || cancelItem.isPending}
         onClose={() => setConfirm(null)}
         onConfirm={confirmAction}
       />

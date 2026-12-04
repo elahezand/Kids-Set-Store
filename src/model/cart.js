@@ -13,7 +13,7 @@ const cartItemSchema = new Schema(
     variantId: { type: Types.ObjectId, default: null },
     quantity: { type: Number, required: true, min: 1, default: 1 },
   },
-  { _id: false }
+  { _id: true }
 );
 
 const cartSchema = new Schema(
@@ -21,6 +21,9 @@ const cartSchema = new Schema(
     user: { type: Types.ObjectId, ref: "User", required: true },
     items: { type: [cartItemSchema], default: [] },
     coupon: { type: Types.ObjectId, ref: "Coupon", default: null },
+    discountCode: { type: String, default: null },
+    revision: { type: Number, default: 0 },
+    lockedUntil: { type: Date, default: null },
     shippingCost: { type: Number, min: 0, default: 0 },
     status: {
       type: String,

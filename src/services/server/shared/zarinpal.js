@@ -1,10 +1,29 @@
+import { randomUUID } from "node:crypto";
+
 const VERIFY_URL = process.env.ZARINPAL_VERIFY_URL || "https://payment.zarinpal.com/pg/v4/payment/verify.json";
+const INQUIRY_URL = process.env.ZARINPAL_INQUIRY_URL || "https://payment.zarinpal.com/pg/v4/payment/inquiry.json";
 const REQUEST_URL = process.env.ZARINPAL_API_BASE_URL || "https://payment.zarinpal.com/pg/v4/payment/request.json";
 const START_PAY_URL = process.env.ZARINPAL_PAYMENT_BASE_URL || "https://payment.zarinpal.com/pg/StartPay/";
 
+const mockEnabled = process.env.ZARINPAL_MOCK === "true" && process.env.NODE_ENV !== "production";
+const mockAuthority = /^mock[0-9a-f]{32}$/;
+
+const mockCallback = (authority) => {
+  const callback = new URL(process.env.ZARINPAL_PAYMENT_CALLBACK_URL);
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(callback.hostname)) {
+    throw new Error("Mock payment requires a loopback callback");
+  }
+  callback.searchParams.set("Authority", authority);
+  callback.searchParams.set("Status", "OK");
+  return callback.toString();
+};
+
 const tomanToRial = (toman) => Math.round(Number(toman || 0) * 10);
 
-const paymentUrl = (authority) => `${START_PAY_URL.replace(/\/?$/, "/")}${authority}`;
+const paymentUrl = (authority) =>
+  mockEnabled && mockAuthority.test(authority)
+    ? mockCallback(authority)
+    : START_PAY_URL.replace(/\/?$/, "/") + authority;
 
 const postJson = async (url, body) => {
   const response = await fetch(url, {
@@ -20,6 +39,12 @@ const postJson = async (url, body) => {
 export { tomanToRial, paymentUrl };
 
 export const createPayment = async (amountInRial, description, mobile) => {
+  if (mockEnabled) {
+    const authority = "mock" + randomUUID().replaceAll("-", "");
+    mockCallback(authority);
+    return { data: { code: 100, authority } };
+  }
+
   const { response, data } = await postJson(REQUEST_URL, {
     merchant_id: process.env.ZARINPAL_MERCHANT_ID,
     callback_url: process.env.ZARINPAL_PAYMENT_CALLBACK_URL,
@@ -29,13 +54,27 @@ export const createPayment = async (amountInRial, description, mobile) => {
   });
 
   if (!response.ok || (data?.errors && Object.keys(data.errors).length)) {
-    throw new Error("Payment request failed");
+    const error = new Error("Payment request failed");
+    error.rejected = response.status < 500 && Boolean(Object.keys(data?.errors ?? {}).length);
+    throw error;
   }
 
   return data;
 };
 
+export const inquirePayment = async (authority) => {
+  const { response, data } = await postJson(INQUIRY_URL, { merchant_id: process.env.ZARINPAL_MERCHANT_ID, authority });
+  if (!response.ok) throw new Error("Payment inquiry failed");
+  return data.data;
+};
+
 export const verifyPayment = async (authority, amountInRial) => {
+  if (mockAuthority.test(authority)) {
+    return mockEnabled
+      ? { success: true, refId: authority }
+      : { success: false, message: "Mock payment is disabled" };
+  }
+
   let result;
   try {
     result = await postJson(VERIFY_URL, {

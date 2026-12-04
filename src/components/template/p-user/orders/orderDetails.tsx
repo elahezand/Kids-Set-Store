@@ -115,9 +115,9 @@ export default function OrderDetails({ order, actions, onClose }: OrderDetailsPr
         {address && (
           <div className="rounded-xl border border-gray-200 p-4 text-sm dark:border-white/10">
             <p className="mb-1 text-xs font-semibold tracking-wide text-gray-600 uppercase">Ship to</p>
-            <p className="font-medium text-gray-900 dark:text-gray-100">{address.name}</p>
+            <p className="font-medium text-gray-900 dark:text-gray-100">{address.fullName ?? address.name}</p>
             <p className="text-gray-700 dark:text-gray-400">
-              {address.address}, {address.city}, {address.state} · {address.postalCode}
+              {[address.address, address.city, address.state, address.postalCode].filter(Boolean).join(", ")}
             </p>
             {address.phone && <p className="text-gray-700 tabular-nums dark:text-gray-400">{address.phone}</p>}
           </div>
@@ -144,8 +144,8 @@ export default function OrderDetails({ order, actions, onClose }: OrderDetailsPr
         {order.status === "cancelled" && (
           <p className="flex items-center gap-2 rounded-xl bg-gray-50 p-3 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-400">
             <LuX className="size-4 shrink-0" />
-            {order.refundAmount
-              ? `Cancelled - ${formatPrice(order.refundAmount)} was refunded to your wallet${
+            {order.refundStatus === "required" ? "A gateway refund is pending." : order.refundAmount
+              ? `Cancelled - ${formatPrice(order.refundAmount)} was refunded ${order.refundDestination === "gateway" ? "through the gateway" : "to your wallet"}${
                   order.refundedAt ? ` on ${formatDate(order.refundedAt)}` : ""
                 }.`
               : "Cancelled - nothing was paid, so there was nothing to refund."}

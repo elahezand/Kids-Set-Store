@@ -29,8 +29,10 @@ const verify = async (authority) => {
     };
   }
 
+  if (order.paymentStatus === "refunded") return { success: true, data: order };
+
   if (order.paymentStatus === "paid") {
-    if (isFinished(order)) {
+    if (order.status === "cancelled" || isFinished(order)) {
       return {
         success: true,
         data: order,
@@ -46,18 +48,22 @@ const verify = async (authority) => {
     };
   }
 
-  const staleBefore = new Date(Date.now() - STALE_CLAIM_MS);
+  const now = new Date();
+  const staleBefore = new Date(now.getTime() - STALE_CLAIM_MS);
+  const verifyLockedUntil = new Date(now.getTime() + STALE_CLAIM_MS);
 
   const claimed = await Order.findOneAndUpdate(
     {
       "payment.authority": authority,
-      paymentStatus: { $ne: "paid" },
-      status: { $ne: "cancelled" },
-      $or: [{ finalizedAt: null }, { finalizedAt: { $lt: staleBefore } }],
+      paymentStatus: { $in: ["pending", "failed"] },
+      $and: [
+        { $or: [{ finalizedAt: null }, { finalizedAt: { $lt: staleBefore } }] },
+        { $or: [{ verifyLockedUntil: null }, { verifyLockedUntil: { $lte: now } }] },
+      ],
     },
     {
       $set: {
-        finalizedAt: new Date(),
+        verifyLockedUntil,
       },
     },
     {
@@ -72,10 +78,10 @@ const verify = async (authority) => {
     };
   }
 
-  const result = await verifyPayment(authority, toRial(claimed.pricing.total));
+  const result = await verifyPayment(authority, claimed.amountRials ?? toRial(claimed.pricing.total));
 
   if (!result.success && result.unreachable) {
-    claimed.finalizedAt = null;
+    claimed.verifyLockedUntil = null;
     await claimed.save();
 
     return {
@@ -85,7 +91,7 @@ const verify = async (authority) => {
   }
 
   if (!result.success) {
-    claimed.finalizedAt = null;
+    claimed.verifyLockedUntil = null;
     claimed.paymentStatus = "failed";
 
     await claimed.save();
@@ -96,9 +102,19 @@ const verify = async (authority) => {
     };
   }
 
+  claimed.verifyLockedUntil = null;
+  claimed.finalizedAt = new Date();
   claimed.paymentStatus = "paid";
   claimed.payment.refId = result.refId;
   claimed.payment.paidAt = new Date();
+
+  if (claimed.status === "cancelled") {
+    claimed.refundStatus = "required";
+    claimed.refundDestination = "gateway";
+    claimed.refundAmount = claimed.pricing.total;
+    await claimed.save();
+    return { success: true, data: claimed };
+  }
 
   await claimed.save();
 

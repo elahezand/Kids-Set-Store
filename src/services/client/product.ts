@@ -40,11 +40,14 @@ export const pickVariant = (
 export const isValueAvailable = (variants: ProductVariant[], attribute: string, value: string) =>
   variants.some((v) => String(v.attributes?.[attribute]) === value && (v.stock ?? 0) > 0);
 
-export const useVariantSelection = (product: ProductView) => {
+export const useVariantSelection = (product: ProductView, initialVariantId?: string) => {
   const variants = product.variants;
 
   const [selected, setSelected] = useState<ProductVariant | null>(
-    () => variants.find((v) => v._id === product.defaultVariantId) ?? null
+    () =>
+      variants.find((v) => v._id === initialVariantId) ??
+      variants.find((v) => v._id === product.defaultVariantId) ??
+      null
   );
 
   const options = useMemo(() => getAttributeOptions(variants), [variants]);

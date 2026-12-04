@@ -60,14 +60,30 @@ export const shippingAddressSchema = z.object({
     .regex(/^\d{5,10}$/, "Postal code must be 5-10 digits"),
 });
 
-export const checkoutFormSchema = shippingAddressSchema.extend({
-  paymentMethod: z.enum(["zarinpal", "cash"]),
+export const onlineShippingAddressSchema = shippingAddressSchema.pick({ phone: true, city: true, address: true }).extend({
+  fullName: z.string().trim().min(2, "Full name is required").max(60),
+  postalCode: z.union([z.literal(""), z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$/, "Enter a valid postal code")]).optional(),
+});
+
+export const checkoutFormSchema = onlineShippingAddressSchema.extend({
   useWallet: z.boolean().optional(),
+});
+
+export const cancelOrderSchema = z.object({ reason: z.string().trim().min(3).max(300).optional() });
+export const cancelOrderItemSchema = cancelOrderSchema.extend({ item: z.string().regex(/^[a-f0-9]{24}$/i) });
+
+export const checkoutQuoteSchema = z.object({
+  shippingAddress: onlineShippingAddressSchema,
+  paymentMethod: z.literal("online"),
+  cartId: z.string().regex(/^[a-f0-9]{24}$/i),
+  cartRevision: z.number().int().nonnegative(),
+  expectedTotal: z.number().nonnegative(),
+  expectedWalletCents: z.number().int().nonnegative(),
 });
 
 export const checkoutSchema = z.object({
   shippingAddress: shippingAddressSchema,
-  paymentMethod: z.enum(["zarinpal", "cash", "wallet"]),
+  paymentMethod: z.enum(["online", "zarinpal"]),
   idempotencyKey: z.string().trim().min(8).max(100).optional(),
   useWallet: z.boolean().optional(),
 });

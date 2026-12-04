@@ -262,7 +262,7 @@ const mergeCartItems = (currentItems, newItems) => {
   return merged;
 };
 
-const resolveItemVariants = async (rawItems) => {
+const resolveItemVariants = async (rawItems, session) => {
   const normalized = (rawItems || []).map((item) => {
     const plainItem = item.toObject?.() ?? item;
 
@@ -287,7 +287,7 @@ const resolveItemVariants = async (rawItems) => {
 
   const products = await Product.find({
     _id: { $in: needIds },
-  }).select("variants._id");
+  }).select("variants._id").session(session ?? null);
 
   const singleVariant = new Map();
 
@@ -307,18 +307,18 @@ const resolveItemVariants = async (rawItems) => {
   );
 };
 
-const calculateCartTotals = async (rawItems, couponDoc = null, shippingCost = null) => {
+const calculateCartTotals = async (rawItems, couponDoc = null, shippingCost = null, session) => {
   const normalizedItems = [];
   const skippedItems = [];
   let subtotal = 0;
 
-  const resolvedItems = await resolveItemVariants(rawItems);
+  const resolvedItems = await resolveItemVariants(rawItems, session);
 
   const items = mergeCartItems([], resolvedItems);
 
   const productIds = [...new Set(items.map((i) => String(i.productId || "")).filter((id) => id && isValidId(id)))];
 
-  const products = productIds.length ? await Product.find({ _id: { $in: productIds } }) : [];
+  const products = productIds.length ? await Product.find({ _id: { $in: productIds } }).session(session ?? null) : [];
 
   const productMap = new Map(products.map((p) => [String(p._id), p]));
 

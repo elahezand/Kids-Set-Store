@@ -19,6 +19,7 @@ export const ROUTES = {
   about: "/about",
   contact: "/contact-us",
   rules: "/rules",
+  sizeGuide: "/size-guide",
   login: "/login-register",
   forgotPassword: "/forgot-password",
   dashboard: {

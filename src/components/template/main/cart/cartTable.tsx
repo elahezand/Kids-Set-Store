@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { IoMdClose } from "react-icons/io";
+import { LuArrowLeft, LuArrowRight, LuCreditCard, LuMinus, LuPlus, LuTrash2 } from "react-icons/lu";
 import { TbShoppingCartX } from "react-icons/tb";
 import {
   CART_SKIP_MESSAGES,
@@ -14,28 +14,27 @@ import {
   getPayable,
   useCart,
   useCheckout,
-  useIdempotencyKey,
+  newIdempotencyKey,
   useRemoveCartItem,
   useUpdateCart,
-  withQuantity,
+  useSetCartQuantity,
 } from "@/services/client/cart";
 import { PLACEHOLDER_IMAGE, ROUTES } from "@/utils/constants";
 import { formatPrice } from "@/utils/format";
 import { checkoutFormSchema } from "@/validators/order";
-import type { CartItem, CartView, CheckoutFormValues, SavedAddress, ShippingAddress } from "@/types";
+import type { CartItem, CartView, CheckoutFormValues, SavedAddress, OnlineShippingAddress } from "@/types";
 
 const SHIPPING_FIELDS: Array<{
-  name: keyof ShippingAddress;
+  name: keyof OnlineShippingAddress;
   label: string;
   autoComplete: string;
   inputMode?: "numeric";
 }> = [
-  { name: "name", label: "Full name", autoComplete: "name" },
+  { name: "fullName", label: "Full name", autoComplete: "name" },
   { name: "phone", label: "Phone number", autoComplete: "tel", inputMode: "numeric" },
-  { name: "state", label: "State", autoComplete: "address-level1" },
   { name: "city", label: "City", autoComplete: "address-level2" },
   { name: "address", label: "Address", autoComplete: "street-address" },
-  { name: "postalCode", label: "Postal code", autoComplete: "postal-code", inputMode: "numeric" },
+  { name: "postalCode", label: "Postal code (optional)", autoComplete: "postal-code" },
 ];
 
 const variantLabel = (item: CartItem) =>
@@ -45,19 +44,28 @@ const variantLabel = (item: CartItem) =>
 
 interface CartTableProps {
   initialCart: CartView | null;
+  checkoutMode?: boolean;
   addresses?: SavedAddress[];
   defaultPhone?: string;
   walletBalance?: number;
 }
 
-const CartTable = ({ initialCart, addresses = [], defaultPhone = "", walletBalance = 0 }: CartTableProps) => {
+const CartTable = ({
+  initialCart,
+  checkoutMode = false,
+  addresses = [],
+  defaultPhone = "",
+  walletBalance = 0,
+}: CartTableProps) => {
   const [discount, setDiscount] = useState("");
-  const idempotency = useIdempotencyKey();
+  const attempt = useRef<{ signature: string; key: string } | null>(null);
 
   const { data: cartResponse, isLoading } = useCart({ initialCart });
   const updateCart = useUpdateCart();
   const removeItem = useRemoveCartItem();
-  const checkout = useCheckout({ onFailed: idempotency.renew });
+  const checkout = useCheckout();
+  const setQuantity = useSetCartQuantity();
+  const cartBusy = updateCart.isPending || removeItem.isPending || setQuantity.isPending;
 
   const cart = cartResponse?.data;
   const items = cart?.items ?? [];
@@ -74,13 +82,11 @@ const CartTable = ({ initialCart, addresses = [], defaultPhone = "", walletBalan
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutFormSchema),
     defaultValues: {
-      name: first?.name ?? "",
+      fullName: first?.name ?? "",
       phone: defaultPhone,
-      state: first?.state ?? "",
       city: first?.city ?? "",
       address: first?.address ?? "",
       postalCode: first?.postalCode ?? "",
-      paymentMethod: "zarinpal",
       useWallet: false,
     },
   });
@@ -88,299 +94,335 @@ const CartTable = ({ initialCart, addresses = [], defaultPhone = "", walletBalan
   const { walletToUse, payable } = getPayable(pricing, walletBalance, Boolean(watch("useWallet")));
 
   const changeQuantity = (item: CartItem, quantity: number) => {
-    if (quantity < 1 || updateCart.isPending) return;
-    updateCart.mutate({ items: withQuantity(items, item, quantity) });
+    if (quantity < 1 || cartBusy || checkout.isPending) return;
+    setQuantity.mutate({ itemId: cartItemId(item), quantity });
   };
 
   const applyDiscount = () => {
     const code = discount.trim();
     if (!code) return toast.error("Enter a discount code");
     if (!updateCart.isPending) {
-      updateCart.mutate({ couponCode: code }, { onSuccess: () => setDiscount("") });
+      updateCart.mutate({ code }, { onSuccess: () => setDiscount("") });
     }
   };
 
-  const onSubmit = ({ paymentMethod, useWallet, ...shippingAddress }: CheckoutFormValues) => {
+  const onSubmit = ({ useWallet, ...shippingAddress }: CheckoutFormValues) => {
     if (!items.length) return toast.error("Your cart is empty");
+    if (!cart?.cartId || !pricing || cartBusy || checkout.isPending) return;
+    const quote = {
+      cartId: cart.cartId,
+      cartRevision: cart.cartRevision,
+      expectedTotal: pricing.total,
+      expectedWalletCents: Math.round(walletToUse * 100),
+    };
+    const signature = JSON.stringify({ shippingAddress, useWallet, ...quote });
+    if (attempt.current?.signature !== signature) {
+      attempt.current = { signature, key: newIdempotencyKey() };
+    }
     checkout.mutate({
+      ...quote,
       shippingAddress,
-      paymentMethod,
+      paymentMethod: "online",
       useWallet: Boolean(useWallet),
-      idempotencyKey: idempotency.key,
+      idempotencyKey: attempt.current.key,
     });
   };
 
-  if (isLoading) {
+  const busy = cartBusy || checkout.isPending;
+  const itemCount = items.reduce((count, item) => count + item.quantity, 0);
+
+  if (isLoading)
     return (
-      <div className="flex w-full items-center justify-center py-20">
-        <p>Loading cart...</p>
-      </div>
+      <p role="status" className="w-full py-16 text-center">
+        Loading cart…
+      </p>
     );
-  }
 
   return (
-    <>
-      <div className="w-full flex-1">
-        {(Boolean(cart?.removedItems?.length) || cart?.couponRemoved) && (
-          <div
-            role="status"
-            className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
-          >
-            {cart?.removedItems?.map((removed, index) => (
-              <p key={index}>
-                An item {CART_SKIP_MESSAGES[removed.reason] ?? "was not available"} and was removed from your cart.
-              </p>
-            ))}
-            {cart?.couponRemoved && <p>Your discount code was removed: {cart.couponRemoved}.</p>}
-          </div>
-        )}
+    <div className="w-full">
+      <header className="shop-heading-band storefront-heading flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+            {checkoutMode ? "Checkout" : "Your bag"}
+          </h1>
+          <p className="mt-2 text-sm text-shop-cream/90">
+            {itemCount} {itemCount === 1 ? "item" : "items"}
+          </p>
+        </div>
+        <Link
+          href={checkoutMode ? ROUTES.cart : ROUTES.products}
+          className="btn text-shop-cream hover:bg-shop-cream/10 hover:text-white"
+        >
+          <LuArrowLeft aria-hidden="true" size={16} /> {checkoutMode ? "Back to bag" : "Continue shopping"}
+        </Link>
+      </header>
 
-        {items.length ? (
-          <>
-            <div className="w-full overflow-x-auto rounded-2xl shadow-card">
-              <table className="w-full min-w-[640px] border-collapse bg-white text-text dark:bg-ink-800 dark:text-gray-100">
-                <thead>
-                  <tr>
-                    {["Product", "Price", "Quantity", "Total", ""].map((title, index) => (
-                      <th
-                        key={title || `actions-${index}`}
-                        className="bg-brand-400 p-4 text-center text-sm font-semibold uppercase tracking-wide text-white"
-                      >
-                        {title}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {items.map((item) => {
-                    const productId = String(item.productId?._id ?? item.productId);
-                    const price = Number(item.finalPrice ?? item.price ?? 0);
-                    const title = item.productId?.title || "Product";
-                    const image = item.productId?.images?.[0] || PLACEHOLDER_IMAGE;
-                    const options = variantLabel(item);
-
-                    return (
-                      <tr key={`${productId}-${item.variantId || "no-variant"}`}>
-                        <td className="w-[260px] border-b border-gray-200 p-4 text-left align-middle dark:border-white/10">
-                          <div className="flex items-center gap-4">
-                            <Image
-                              width={80}
-                              height={80}
-                              src={image}
-                              alt={title}
-                              className="h-20 w-20 rounded-xl object-cover"
-                            />
-                            <div className="flex flex-col gap-1">
-                              <Link
-                                href={ROUTES.product(productId)}
-                                className="text-sm font-medium leading-6 text-text hover:text-brand-600 dark:text-gray-100"
-                              >
-                                {title}
-                              </Link>
-                              {options && <span className="text-xs text-gray-500 dark:text-gray-400">{options}</span>}
-                            </div>
-                          </div>
-                        </td>
-
-                        <td className="border-b border-gray-200 p-4 text-center align-middle text-sm font-semibold text-gray-500 dark:border-white/10 dark:text-gray-400">
-                          {formatPrice(price)}
-                        </td>
-
-                        <td className="min-w-[160px] border-b border-gray-200 p-4 text-center align-middle dark:border-white/10">
-                          <div className="mx-auto flex w-[110px] items-center justify-between overflow-hidden rounded-lg border-2 border-gray-200">
-                            <button
-                              type="button"
-                              aria-label="Decrease quantity"
-                              onClick={() => changeQuantity(item, item.quantity - 1)}
-                              disabled={item.quantity <= 1 || updateCart.isPending}
-                              className="flex-1 select-none bg-gray-50 py-1 transition-colors hover:bg-brand-50 hover:text-brand-700 disabled:opacity-40 dark:bg-ink-800"
-                            >
-                              -
-                            </button>
-                            <span className="px-2" aria-live="polite">
-                              {item.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label="Increase quantity"
-                              onClick={() => changeQuantity(item, item.quantity + 1)}
-                              disabled={updateCart.isPending}
-                              className="flex-1 select-none bg-gray-50 py-1 transition-colors hover:bg-brand-50 hover:text-brand-700 disabled:opacity-40 dark:bg-ink-800"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </td>
-
-                        <td className="border-b border-gray-200 p-4 text-center align-middle dark:border-white/10">
-                          {formatPrice(item.quantity * price)}
-                        </td>
-
-                        <td className="border-b border-gray-200 p-4 text-center align-middle dark:border-white/10">
-                          <button
-                            type="button"
-                            onClick={() => !removeItem.isPending && removeItem.mutate({ itemId: cartItemId(item) })}
-                            disabled={removeItem.isPending}
-                            aria-label={`Remove ${title} from cart`}
-                          >
-                            <IoMdClose className="text-2xl text-danger-500 transition-transform hover:scale-125" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <section className="mt-6 flex flex-wrap items-center justify-end gap-4">
-              {cart?.coupon ? (
-                <div className="flex items-center gap-3 rounded-lg border border-brand-400 px-4 py-2 text-sm">
-                  <span>
-                    Code <strong>{cart.coupon.code}</strong> applied
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => updateCart.mutate({ removeCoupon: true })}
-                    disabled={updateCart.isPending}
-                    className="text-danger-500 hover:underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ) : (
-                <div className="flex h-11 items-center overflow-hidden rounded-lg border border-gray-300">
-                  <input
-                    type="text"
-                    value={discount}
-                    onChange={(e) => setDiscount(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") applyDiscount();
-                    }}
-                    placeholder="Discount code"
-                    aria-label="Discount code"
-                    className="h-full w-[140px] border-none bg-transparent px-4 text-sm uppercase outline-none sm:w-[180px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={applyDiscount}
-                    disabled={updateCart.isPending}
-                    className="h-full whitespace-nowrap bg-brand-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60 sm:px-5"
-                  >
-                    {updateCart.isPending ? "Applying..." : "Apply"}
-                  </button>
-                </div>
-              )}
-            </section>
-          </>
-        ) : (
-          <div className="card card-body py-16 text-center">
-            <TbShoppingCartX className="mx-auto mb-4 text-[6rem] text-gray-300 dark:text-gray-600 sm:text-[8rem]" />
-            <p className="mb-4 text-2xl font-bold sm:text-[32px]">Your cart is empty</p>
-            <Link href={ROUTES.products} className="btn btn-accent mx-auto w-max">
-              Go to store
-            </Link>
-          </div>
-        )}
-      </div>
-
-      {items.length > 0 && (
-        <div className="card card-body w-full lg:w-[380px] lg:shrink-0">
-          <p className="mb-4 text-lg font-bold uppercase sm:text-xl">Checkout</p>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="flex w-full flex-col gap-3.5" noValidate>
-            {addresses.length > 1 && (
-              <select
-                aria-label="Saved addresses"
-                className="input w-full"
-                defaultValue="0"
-                onChange={(e) => {
-                  const picked = addresses[Number(e.target.value)];
-                  if (picked) reset({ ...getValues(), ...picked });
-                }}
-              >
-                {addresses.map((address, index) => (
-                  <option key={index} value={index}>
-                    {address.name} - {address.city}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <div className="flex flex-col gap-2">
-              {SHIPPING_FIELDS.map(({ name, label, ...rest }) => (
-                <div key={name}>
-                  <input
-                    {...register(name)}
-                    {...rest}
-                    placeholder={label}
-                    aria-label={label}
-                    aria-invalid={Boolean(errors[name])}
-                    className={`input w-full ${errors[name] ? "input-error" : ""}`}
-                  />
-                  {errors[name] && <p className="mt-1 text-xs text-danger-500">{errors[name]?.message}</p>}
-                </div>
-              ))}
-            </div>
-
-            <fieldset className="flex flex-col gap-2 text-sm">
-              <legend className="mb-1 font-semibold">Payment method</legend>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input type="radio" value="zarinpal" {...register("paymentMethod")} />
-                Online payment (ZarinPal)
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input type="radio" value="cash" {...register("paymentMethod")} />
-                Cash on delivery
-              </label>
-            </fieldset>
-
-            {walletBalance > 0 && (
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <input type="checkbox" className="checkbox" {...register("useWallet")} />
-                Use wallet balance ({formatPrice(walletBalance)})
-              </label>
-            )}
-
-            <div className="mt-2 flex flex-col gap-2 border-t border-gray-200 pt-4 dark:border-white/10">
-              <div className="flex items-center justify-between">
-                <p>Subtotal</p>
-                <p>{formatPrice(pricing?.subtotal)}</p>
-              </div>
-              {(pricing?.discount ?? 0) > 0 && (
-                <div className="flex items-center justify-between">
-                  <p>Discount</p>
-                  <p className="text-danger-500">- {formatPrice(pricing?.discount)}</p>
-                </div>
-              )}
-              <div className="flex items-center justify-between">
-                <p>Shipping</p>
-                <p>{(pricing?.shippingCost ?? 0) > 0 ? formatPrice(pricing?.shippingCost) : "Free"}</p>
-              </div>
-              {walletToUse > 0 && (
-                <div className="flex items-center justify-between">
-                  <p>Wallet</p>
-                  <p className="text-danger-500">- {formatPrice(walletToUse)}</p>
-                </div>
-              )}
-              <div className="flex items-center justify-between">
-                <p>Total</p>
-                <p className="text-xl font-bold text-brand-500">{formatPrice(payable)}</p>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={!items.length || checkout.isPending || updateCart.isPending}
-              className="btn btn-accent w-full disabled:opacity-60"
-            >
-              {checkout.isPending ? "Processing..." : "Place order"}
-            </button>
-          </form>
+      {(Boolean(cart?.removedItems?.length) || cart?.couponRemoved) && (
+        <div
+          role="status"
+          className="mb-5 rounded-2xl bg-warning-50 p-4 text-sm text-warning-900 dark:bg-warning-900/30 dark:text-warning-100"
+        >
+          {cart?.removedItems?.map((removed, index) => (
+            <p key={index}>An item {CART_SKIP_MESSAGES[removed.reason] ?? "was unavailable"} and was removed.</p>
+          ))}
+          {cart?.couponRemoved && <p>Discount removed: {cart.couponRemoved}.</p>}
         </div>
       )}
-    </>
+
+      {items.length === 0 ? (
+        <div className="storefront-surface py-14 text-center">
+          <TbShoppingCartX aria-hidden="true" className="mx-auto mb-4 size-12 text-brand-500" />
+          <h2 className="mb-5 text-2xl font-bold">Your bag is empty</h2>
+          <Link href={ROUTES.products} className="btn btn-primary">
+            Shop all
+          </Link>
+        </div>
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] lg:gap-8">
+          {checkoutMode ? (
+            <div className="storefront-surface">
+              <h2 className="mb-5 text-2xl font-bold">Delivery details</h2>
+              <form
+                id="checkout-details"
+                onSubmit={handleSubmit(onSubmit)}
+                className="grid gap-5 sm:grid-cols-2"
+                noValidate
+              >
+                {addresses.length > 1 && (
+                  <label className="grid gap-2 text-sm font-medium sm:col-span-2">
+                    Saved addresses
+                    <select
+                      className="input w-full"
+                      defaultValue="0"
+                      onChange={(event) => {
+                        const picked = addresses[Number(event.target.value)];
+                        if (picked)
+                          reset({
+                            ...getValues(),
+                            fullName: picked.name,
+                            city: picked.city,
+                            address: picked.address,
+                            postalCode: picked.postalCode,
+                          });
+                      }}
+                    >
+                      {addresses.map((address, index) => (
+                        <option key={index} value={index}>
+                          {address.name} - {address.city}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {SHIPPING_FIELDS.map(({ name, label, ...rest }) => (
+                  <label
+                    key={name}
+                    className={
+                      name === "address"
+                        ? "grid gap-2 text-sm font-medium sm:col-span-2"
+                        : "grid gap-2 text-sm font-medium"
+                    }
+                  >
+                    {label}
+                    <input
+                      {...register(name)}
+                      {...rest}
+                      className={`input w-full ${errors[name] ? "input-error" : ""}`}
+                      aria-invalid={Boolean(errors[name])}
+                      aria-describedby={errors[name] ? name + "-error" : undefined}
+                    />
+                    {errors[name] && (
+                      <span id={name + "-error"} className="text-xs text-danger-600 dark:text-danger-300">
+                        {errors[name]?.message}
+                      </span>
+                    )}
+                  </label>
+                ))}
+                <div className="border-t border-brand-100 pt-4 sm:col-span-2 dark:border-white/10">
+                  <h3 className="flex items-center gap-2 font-bold">
+                    <LuCreditCard aria-hidden="true" size={19} /> Payment
+                  </h3>
+                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                    {payable > 0 ? "Online payment through ZarinPal" : "No gateway payment needed"}
+                  </p>
+                  {walletBalance > 0 && (
+                    <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-xl bg-brand-50 p-3 text-sm dark:bg-white/5">
+                      <input type="checkbox" className="checkbox" {...register("useWallet")} />
+                      Use wallet balance ({formatPrice(walletBalance)})
+                    </label>
+                  )}
+                </div>
+              </form>
+            </div>
+          ) : (
+            <ul className="storefront-surface divide-y divide-brand-900/5 dark:divide-white/10">
+              {items.map((item) => {
+                const title = item.productId?.title ?? "Product";
+                const href = ROUTES.product(String(item.productId?._id ?? item.productId));
+                const price = item.finalPrice ?? item.price;
+                const currentId = cartItemId(item);
+                return (
+                  <li
+                    key={currentId}
+                    className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 py-4 sm:gap-5 sm:py-5"
+                  >
+                    <Link href={href} tabIndex={-1} aria-hidden="true">
+                      <Image
+                        src={item.productId?.images?.[0] || PLACEHOLDER_IMAGE}
+                        alt=""
+                        width={100}
+                        height={120}
+                        className="h-24 w-20 rounded-xl bg-brand-50 object-cover sm:h-[120px] sm:w-[100px]"
+                      />
+                    </Link>
+                    <div className="min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <Link className="font-semibold hover:text-brand-600 dark:hover:text-brand-200" href={href}>
+                          {title}
+                        </Link>
+                        <button
+                          className="btn btn-icon btn-ghost min-h-10 min-w-10"
+                          type="button"
+                          disabled={busy}
+                          aria-label={`Remove ${title}`}
+                          onClick={() => removeItem.mutate({ itemId: currentId })}
+                        >
+                          <LuTrash2 aria-hidden="true" size={17} />
+                        </button>
+                      </div>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">
+                        {[variantLabel(item), formatPrice(price) + " each"].filter(Boolean).join(" · ")}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center rounded-full border border-brand-100 dark:border-white/15">
+                          <button
+                            type="button"
+                            className="btn btn-icon btn-ghost min-h-10 min-w-10 rounded-full"
+                            aria-label={`Decrease quantity of ${title}`}
+                            disabled={busy || item.quantity <= 1}
+                            onClick={() => changeQuantity(item, item.quantity - 1)}
+                          >
+                            <LuMinus aria-hidden="true" size={15} />
+                          </button>
+                          <span className="min-w-6 text-center text-sm tabular-nums" aria-live="polite">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-icon btn-ghost min-h-10 min-w-10 rounded-full"
+                            aria-label={`Increase quantity of ${title}`}
+                            disabled={busy}
+                            onClick={() => changeQuantity(item, item.quantity + 1)}
+                          >
+                            <LuPlus aria-hidden="true" size={15} />
+                          </button>
+                        </div>
+                        <p className="font-bold tabular-nums">{formatPrice(price * item.quantity)}</p>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <aside className="storefront-surface lg:sticky lg:top-24">
+            <h2 className="text-xl font-bold">Order summary</h2>
+            {checkoutMode && (
+              <ul className="mt-4 space-y-2 border-b border-brand-200 pb-4 text-sm dark:border-white/10">
+                {items.map((item) => (
+                  <li key={cartItemId(item)} className="flex justify-between gap-3">
+                    <div className="min-w-0">
+                      <p>
+                        {item.quantity} × {item.productId?.title ?? "Product"}
+                      </p>
+                      {variantLabel(item) && (
+                        <p className="text-xs text-gray-600 dark:text-gray-400">{variantLabel(item)}</p>
+                      )}
+                    </div>
+                    <span className="shrink-0">{formatPrice(item.quantity * item.finalPrice)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <dl className="mt-4 space-y-2.5 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt>Subtotal</dt>
+                <dd>{formatPrice(pricing?.subtotal)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt>Shipping</dt>
+                <dd>{pricing?.shippingCost ? formatPrice(pricing.shippingCost) : "Free"}</dd>
+              </div>
+              {Boolean(pricing?.discount) && (
+                <div className="flex justify-between gap-3">
+                  <dt>Discount</dt>
+                  <dd>−{formatPrice(pricing?.discount)}</dd>
+                </div>
+              )}
+              {walletToUse > 0 && (
+                <div className="flex justify-between gap-3">
+                  <dt>Wallet</dt>
+                  <dd>−{formatPrice(walletToUse)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between gap-3 border-t border-brand-200 pt-3 text-lg font-bold dark:border-white/10">
+                <dt>{checkoutMode ? "Amount due" : "Total"}</dt>
+                <dd>{formatPrice(payable)}</dd>
+              </div>
+            </dl>
+            {cart?.coupon ? (
+              <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-shop-surface px-3 py-2 text-sm dark:bg-ink-800">
+                <span>
+                  Code <strong>{cart.coupon.code}</strong>
+                </span>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => updateCart.mutate({ code: null })}
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <form
+                className="mt-4 flex gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  applyDiscount();
+                }}
+              >
+                <input
+                  className="input min-w-0 flex-1"
+                  aria-label="Discount code"
+                  placeholder="Discount code"
+                  value={discount}
+                  onChange={(event) => setDiscount(event.target.value)}
+                />
+                <button type="submit" className="btn btn-secondary" disabled={busy || !discount.trim()}>
+                  {updateCart.isPending ? "Applying…" : "Apply"}
+                </button>
+              </form>
+            )}
+            {checkoutMode ? (
+              <button
+                form="checkout-details"
+                type="submit"
+                className="btn btn-primary btn-lg mt-4 w-full"
+                disabled={busy}
+              >
+                {checkout.isPending ? "Placing order…" : payable > 0 ? "Continue to payment" : "Place order"}
+              </button>
+            ) : (
+              <Link href="/checkout" className="btn btn-primary btn-lg mt-4 w-full">
+                Go to checkout <LuArrowRight aria-hidden="true" size={18} />
+              </Link>
+            )}
+          </aside>
+        </div>
+      )}
+    </div>
   );
 };
 

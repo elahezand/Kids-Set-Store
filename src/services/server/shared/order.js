@@ -1,5 +1,7 @@
 import { Types } from "mongoose";
 import Order from "@/model/order";
+import User from "@/model/user";
+import WalletTransaction from "@/model/walletTransaction";
 import Product from "@/model/product";
 import Coupon from "@/model/coupon";
 import { refundToWallet } from "@/services/server/shared/wallet";
@@ -8,17 +10,18 @@ import AppError from "@/utils/AppError";
 import logger from "@/utils/logger";
 import { round2, formatMoney } from "@/utils/pricing";
 import { notifyUser, NOTIFY_LINKS } from "@/utils/notify";
-const claimItem = (orderId, itemId, from) =>
+const claimItem = (orderId, itemId, from, session) =>
   Order.updateOne(
     { _id: orderId, items: { $elemMatch: { _id: itemId, stockReserved: from ? true : { $ne: true } } } },
-    { $set: { "items.$.stockReserved": !from } }
+    { $set: { "items.$.stockReserved": !from } },
+    { session }
   );
 
-const releaseStock = async (order) => {
+const releaseStock = async (order, session) => {
   for (const item of order.items) {
     if (!item.stockReserved) continue;
 
-    const released = await claimItem(order._id, item._id, true);
+    const released = await claimItem(order._id, item._id, true, session);
     item.stockReserved = false;
     if (!released.modifiedCount) continue;
 
@@ -26,24 +29,24 @@ const releaseStock = async (order) => {
       await Product.updateOne(
         { _id: item.productId },
         { $inc: { "metrics.sold": -item.quantity, "variants.$[elem].stock": item.quantity } },
-        { arrayFilters: [{ "elem._id": new Types.ObjectId(item.variantId) }] }
+        { session, arrayFilters: [{ "elem._id": new Types.ObjectId(item.variantId) }] }
       );
     } else {
-      await Product.updateOne({ _id: item.productId }, { $inc: { "metrics.sold": -item.quantity } });
+      await Product.updateOne({ _id: item.productId }, { $inc: { "metrics.sold": -item.quantity } }, { session });
     }
   }
 };
 
-const reserveStock = async (order) => {
+const reserveStock = async (order, session) => {
   for (const item of order.items) {
     if (item.stockReserved) continue;
 
-    const claim = await claimItem(order._id, item._id, false);
+    const claim = await claimItem(order._id, item._id, false, session);
     if (!claim.modifiedCount) continue;
     item.stockReserved = true;
 
     if (!item.variantId) {
-      await Product.updateOne({ _id: item.productId }, { $inc: { "metrics.sold": item.quantity } });
+      await Product.updateOne({ _id: item.productId }, { $inc: { "metrics.sold": item.quantity } }, { session });
       continue;
     }
 
@@ -53,10 +56,11 @@ const reserveStock = async (order) => {
         variants: { $elemMatch: { _id: item.variantId, stock: { $gte: item.quantity } } },
       },
       { $inc: { "metrics.sold": item.quantity, "variants.$[elem].stock": -item.quantity } },
-      { arrayFilters: [{ "elem._id": new Types.ObjectId(item.variantId) }] }
+      { session, arrayFilters: [{ "elem._id": new Types.ObjectId(item.variantId) }] }
     );
 
     if (!taken.modifiedCount) {
+      if (session) return item;
       await claimItem(order._id, item._id, true);
       item.stockReserved = false;
       await releaseStock(order);
@@ -159,17 +163,94 @@ const revertOrder = async (order) => {
   );
 };
 
+export async function cancelOrderTransaction(id, { user, actor, reason, itemId } = {}) {
+  const result = await Order.db.transaction(async (session) => {
+    const order = await Order.findOne({ _id: id, ...(user ? { user } : {}) }).session(session);
+    if (!order) throw new AppError(404, "Order not found");
+    if (order.status === "cancelled") return { order, changed: false };
+    if (["shipped", "delivered", "completed"].includes(order.status)) {
+      throw new AppError(409, "This order cannot be cancelled after shipping");
+    }
+    if (itemId) {
+      const active = order.items.filter((item) => !item.isCanceled);
+      if (!active.some((item) => String(item._id) === String(itemId))) throw new AppError(404, "Order item not found");
+      if (active.length !== 1) throw new AppError(409, "Partial cancellation is unavailable for online orders");
+      active[0].isCanceled = true;
+      active[0].canceledAt = new Date();
+    }
+    if (actor !== "system" && ["starting", "unknown"].includes(order.gatewayState)) {
+      throw new AppError(409, "Payment requires reconciliation before cancellation");
+    }
+    if (order.verifyLockedUntil && order.verifyLockedUntil > new Date()) throw new AppError(409, "Payment is being checked");
+    if (order.paymentStatus !== "paid" && order.finalizedAt && Date.now() - order.finalizedAt.getTime() < 120_000 && order.paymentMethod !== "cash") {
+      throw new AppError(409, "Payment is being checked");
+    }
+
+    await releaseStock(order, session);
+    const couponId = order.couponId ?? order.coupon?.couponId;
+    if (order.couponCounted && couponId) {
+      await Coupon.updateOne({ _id: couponId, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } }, { session });
+      order.couponCounted = false;
+    }
+
+    const paid = order.paymentStatus === "paid";
+    const refund = round2((order.pricing.walletUsed ?? 0) + (paid && order.paymentMethod !== "cash" ? order.pricing.total : 0));
+    if (refund > 0) {
+      await WalletTransaction.create([{ user: order.user, order: order._id, type: "refund", amount: refund, note: reason }], { session });
+      const credited = await User.updateOne({ _id: order.user }, { $inc: { "wallet.balance": refund } }, { session });
+      if (!credited.matchedCount) throw new AppError(409, "Refund account no longer exists");
+      order.refundAmount = refund;
+      order.refundedAt = new Date();
+      order.refundStatus = "refunded";
+      order.refundDestination = "wallet";
+    }
+
+    order.status = "cancelled";
+    order.canceledAt = new Date();
+    order.canceledBy = actor;
+    order.cancelReason = reason ?? null;
+    order.revertedAt = order.canceledAt;
+    order.paymentStatus = paid ? refund > 0 ? "refunded" : "paid" : "failed";
+    order.$locals.statusActor = actor;
+    order.$locals.skipStatusNotify = true;
+    await order.save({ session });
+    return { order, changed: true };
+  });
+  result.order.$session(null);
+  if (result.changed) {
+    await notifyUser(result.order.user, "Your order was cancelled.", { type: "order_status", link: NOTIFY_LINKS.userOrders });
+  }
+  return result.order;
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AUTO_COMPLETE_DAYS = Number(process.env.ORDER_AUTO_COMPLETE_DAYS || 7);
 const AFTER_ETA_DAYS = Number(process.env.ORDER_AUTO_COMPLETE_AFTER_ETA_DAYS || 3);
 
-const completeDeliveredOrder = async (order, { auto = false } = {}) => {
-  order.status = "completed";
-  order.isDelivered = true;
-  order.deliveredAt = order.deliveredAt || new Date();
-  if (auto) order.autoCompletedAt = new Date();
-  if (order.paymentMethod === "cash") order.paymentStatus = "paid";
-  await order.save();
+const completeDeliveredOrder = async (order, { auto = false, buyer = false } = {}) => {
+  const now = new Date();
+  const updated = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      status: "shipped",
+      ...(auto && { paymentStatus: "paid", ...pastDueQuery(now.getTime()) }),
+      ...(buyer && { user: order.user }),
+    },
+    {
+      $set: {
+        status: "completed",
+        isDelivered: true,
+        deliveredAt: order.deliveredAt ?? now,
+        ...(buyer && { buyerConfirmedAt: now }),
+        ...(auto && { autoCompletedAt: now }),
+        ...(order.paymentMethod === "cash" && { paymentStatus: "paid" }),
+      },
+      $push: { statusHistory: { status: "completed", by: buyer ? "user" : auto ? "system" : "admin", at: now } },
+    },
+    { returnDocument: "after" }
+  );
+  if (!updated) throw new AppError(409, "Only eligible shipped orders can be completed");
+  order.init(updated.toObject());
 };
 
 const pastDueQuery = (now = Date.now()) => ({
@@ -202,12 +283,6 @@ const autoCompleteShippedOrders = async () => {
 
   for (const order of orders) {
     try {
-      const claim = await Order.updateOne(
-        { _id: order._id, status: "shipped", autoCompletedAt: null },
-        { $set: { autoCompletedAt: new Date() } }
-      );
-      if (!claim.modifiedCount) continue;
-
       await completeDeliveredOrder(order, { auto: true });
       completed++;
       logger.info(`[order ${order._id}] auto-completed (buyer did not confirm delivery)`);

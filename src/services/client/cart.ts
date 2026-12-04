@@ -1,24 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/services/client/errors";
 import { queryKeys } from "@/services/client/keys";
 import { useDelete, useGet, usePatch, usePost } from "@/services/client/query";
+import type { AuthError } from "@/services/client/http";
+import { shoppingLoginHref } from "@/utils/shoppingLogin";
 import { ROUTES } from "@/utils/constants";
 import type {
   AddToCartPayload,
   ApiSuccess,
   CartItem,
-  CartItemInput,
   CartPricing,
   CartSkipReason,
   CartView,
   CheckoutPayload,
   CheckoutResult,
   RemoveCartItemPayload,
-  UpdateCartPayload,
 } from "@/types";
 
 type CartResponse = ApiSuccess<CartView>;
@@ -48,27 +48,53 @@ export const useCart = ({
 export const countCartItems = (cart?: CartView | null) =>
   (cart?.items ?? []).reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
 
+const loginForCartItems = ({ items }: AddToCartPayload) => {
+  const [item] = items;
+  if (!item) return shoppingLoginHref(ROUTES.cart);
+
+  const params = new URLSearchParams({ quantity: String(item.quantity) });
+  if (item.variantId) params.set("variant", item.variantId);
+  return shoppingLoginHref(ROUTES.product(item.productId) + "?" + params);
+};
+
 export const useAddToCart = ({ notify = true }: { notify?: boolean } = {}) => {
   const setCart = useSetCart();
+  const router = useRouter();
 
-  return usePost<CartResponse, AddToCartPayload>("/user/cart", {
-    errorFallback: "Could not add to cart",
+  const mutation = usePost<CartResponse, AddToCartPayload>("/user/cart/items", {
+    axiosConfig: { silentAuth: true },
+    onError: (error, payload) => {
+      if (!(error as AuthError | null)?._authToastShown) {
+        showErrorToast(error, "Could not add to cart");
+        return;
+      }
+
+      toast.error("Sign in to add this item", {
+        action: { label: "Sign in", onClick: () => router.push(loginForCartItems(payload)) },
+        duration: 9000,
+      });
+    },
     onSuccess: (response) => {
       setCart(response);
       if (notify) toast.success("Added to cart");
     },
   });
+  const signInHref =
+    (mutation.error as AuthError | null)?._authToastShown && mutation.variables
+      ? loginForCartItems(mutation.variables)
+      : null;
+
+  return { ...mutation, signInHref };
 };
 
 export const useUpdateCart = () => {
   const setCart = useSetCart();
 
-  return usePatch<CartResponse, UpdateCartPayload>("/user/cart", {
+  return usePost<CartResponse, { code: string | null }>("/user/cart/discount", {
     errorFallback: "Could not update cart",
     onSuccess: (response, variables) => {
       setCart(response);
-      if ("couponCode" in variables) toast.success("Discount code applied");
-      if ("removeCoupon" in variables) toast.success("Discount code removed");
+      toast.success(variables.code === null ? "Discount code removed" : "Discount code applied");
     },
   });
 };
@@ -76,7 +102,7 @@ export const useUpdateCart = () => {
 export const useRemoveCartItem = () => {
   const setCart = useSetCart();
 
-  return useDelete<CartResponse, RemoveCartItemPayload>("/user/cart", {
+  return useDelete<CartResponse, RemoveCartItemPayload>(({ itemId }) => "/user/cart/items/" + itemId, {
     errorFallback: "Could not remove product",
     onSuccess: (response) => {
       setCart(response);
@@ -85,10 +111,18 @@ export const useRemoveCartItem = () => {
   });
 };
 
-export const useCheckout = ({ onFailed }: { onFailed?: () => void } = {}) => {
+export const useSetCartQuantity = () => {
+  const setCart = useSetCart();
+  return usePatch<CartResponse, { itemId: string; quantity: number }>(({ itemId }) => "/user/cart/items/" + itemId, {
+    onSuccess: setCart,
+    errorFallback: "Could not update quantity",
+  });
+};
+
+export const useCheckout = () => {
   const queryClient = useQueryClient();
 
-  return usePost<ApiSuccess<CheckoutResult>, CheckoutPayload>("/user/order", {
+  return usePost<ApiSuccess<CheckoutResult>, CheckoutPayload>("/user/order/checkout", {
     onSuccess: async (response) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.cart });
 
@@ -103,38 +137,21 @@ export const useCheckout = ({ onFailed }: { onFailed?: () => void } = {}) => {
       window.location.href = ROUTES.dashboard.orders;
     },
     onError: (error) => {
-      onFailed?.();
       showErrorToast(error, "Failed to create order");
       queryClient.invalidateQueries({ queryKey: queryKeys.cart });
     },
   });
 };
 
-const newIdempotencyKey = () =>
+export const newIdempotencyKey = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-export const useIdempotencyKey = () => {
-  const [key, setKey] = useState<string>(newIdempotencyKey);
-  return { key, renew: () => setKey(newIdempotencyKey()) };
-};
 
 export const getPayable = (pricing: CartPricing | undefined, walletBalance: number, useWallet: boolean) => {
   const total = pricing?.total ?? 0;
   const walletToUse = useWallet ? Math.min(walletBalance, total) : 0;
   return { walletToUse, payable: Math.max(total - walletToUse, 0) };
-};
-
-export const withQuantity = (items: CartItem[], target: CartItem, quantity: number): CartItemInput[] => {
-  const key = (item: CartItem) => `${item.productId?._id ?? item.productId}::${item.variantId ?? ""}`;
-  const targetKey = key(target);
-
-  return items.map((item) => ({
-    productId: String(item.productId?._id ?? item.productId),
-    variantId: item.variantId ?? null,
-    quantity: key(item) === targetKey ? quantity : item.quantity,
-  }));
 };
 
 export const cartItemId = (item: CartItem) => String(item.variantId || item.productId?._id || item.productId);

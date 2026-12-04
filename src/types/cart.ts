@@ -14,6 +14,7 @@ export interface CartVariantSnapshot {
 }
 
 export interface CartItem {
+  _id?: Id;
   productId: CartProductInfo;
   variantId: Id | null;
   variantSnapshot: CartVariantSnapshot | null;
@@ -50,6 +51,8 @@ export interface CartRemovedItem {
 
 export interface CartView {
   id?: Id;
+  cartId: Id;
+  cartRevision: number;
   user?: Id;
   status?: "active" | "abandoned" | "converted";
   items: CartItem[];

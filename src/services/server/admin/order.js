@@ -5,7 +5,7 @@ import { runOrderSweeps } from "@/services/server/shared/orderSweeper";
 import {
   buildOrderIdSearchExpr,
   markOrderShipped,
-  revertOrder,
+  cancelOrderTransaction,
   finalizeOrder,
   completeDeliveredOrder,
   setOrderDeliveryEstimate,
@@ -232,9 +232,14 @@ const updateOrder = async (orderId, data) => {
     return validation;
   }
 
-  const wasStatus = order.status;
+  if (data.status === "cancelled") {
+    return { success: true, data: await cancelOrderTransaction(orderId, { actor: "admin" }) };
+  }
 
-  if (data.status === "cancelled") order.$locals.skipStatusNotify = true;
+  if (data.status === "completed" && order.status !== "completed") {
+    await completeDeliveredOrder(order, { auto: order.paymentMethod !== "cash" });
+    return { success: true, data: order };
+  }
 
   for (const field of ADMIN_UPDATABLE_FIELDS) {
     if (data[field] !== undefined) {
@@ -243,14 +248,6 @@ const updateOrder = async (orderId, data) => {
   }
 
   await order.save();
-
-  if (wasStatus !== "completed" && order.status === "completed") {
-    await completeDeliveredOrder(order);
-  }
-
-  if (wasStatus !== "cancelled" && order.status === "cancelled") {
-    await revertOrder(order);
-  }
 
   return {
     success: true,
@@ -383,7 +380,7 @@ const markDelivered = async (orderId) => {
     };
   }
 
-  await completeDeliveredOrder(order);
+  await completeDeliveredOrder(order, { auto: order.paymentMethod !== "cash" });
 
   return {
     success: true,

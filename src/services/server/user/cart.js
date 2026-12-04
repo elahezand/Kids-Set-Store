@@ -3,7 +3,7 @@ import Cart from "@/model/cart";
 
 import { mergeCartItems, calculateCartTotals, itemKey } from "@/utils/helper";
 
-import { toStoredItem, getCouponProblemForUser, buildCartView } from "@/services/server/shared/cart";
+import { toStoredItem, getCouponProblemForUser, buildCartView, preserveCartLines, cartRevisionFilter, unlockedCart } from "@/services/server/shared/cart";
 
 const findUsableCoupon = async (code, userId, items) => {
   const couponDoc = await Coupon.findOne({
@@ -33,9 +33,11 @@ const getOrCreateActiveCart = async (userId) => {
           user: userId,
           items: [],
           status: "active",
+          createdAt: new Date(),
+          updatedAt: new Date(),
         },
       },
-      { returnDocument: "after", upsert: true }
+      { returnDocument: "after", upsert: true, timestamps: false }
     );
   } catch (err) {
     if (err?.code === 11000) {
@@ -44,6 +46,17 @@ const getOrCreateActiveCart = async (userId) => {
 
     throw err;
   }
+};
+
+const saveActiveCart = async (cart) => {
+  const updated = await Cart.findOneAndUpdate(
+    { _id: cart._id, status: "active", revision: cartRevisionFilter(cart.revision), ...unlockedCart() },
+    { $set: { items: cart.items.map(toStoredItem), coupon: cart.coupon, discountCode: cart.discountCode }, $inc: { revision: 1 } },
+    { returnDocument: "after" }
+  );
+  if (!updated) return false;
+  cart.init(updated.toObject());
+  return true;
 };
 
 const getUserCart = async (userId) => {
@@ -83,9 +96,11 @@ const addToCart = async (userId, rawItems) => {
     };
   }
 
-  cart.items = totals.items.map(toStoredItem);
+  cart.items = preserveCartLines(cart, totals.items);
 
-  await cart.save();
+  if (!(await saveActiveCart(cart))) {
+    return { success: false, status: 409, message: "Your cart changed. Try again." };
+  }
 
   return {
     success: true,
@@ -95,18 +110,14 @@ const addToCart = async (userId, rawItems) => {
   };
 };
 
+const matchesItem = (item, itemId) => String(item.variantId ?? item.productId) === String(itemId);
+
 const removeFromCart = async (userId, itemId) => {
   const cart = await getOrCreateActiveCart(userId);
 
   const beforeCount = cart.items.length;
 
-  cart.items = cart.items.filter((item) => {
-    const matchesDirectVariant = item.variantId && String(item.variantId) === String(itemId);
-
-    const matchesDirectProduct = !item.variantId && String(item.productId) === String(itemId);
-
-    return !(matchesDirectVariant || matchesDirectProduct);
-  });
+  cart.items = cart.items.filter((item) => !matchesItem(item, itemId));
 
   if (cart.items.length === beforeCount) {
     return {
@@ -116,7 +127,9 @@ const removeFromCart = async (userId, itemId) => {
     };
   }
 
-  await cart.save();
+  if (!(await saveActiveCart(cart))) {
+    return { success: false, status: 409, message: "Your cart changed. Try again." };
+  }
 
   return {
     success: true,
@@ -126,6 +139,29 @@ const removeFromCart = async (userId, itemId) => {
 
 const updateCart = async (userId, data) => {
   const cart = await getOrCreateActiveCart(userId);
+
+  if (data.quantityChange) {
+    const { itemId, quantity } = data.quantityChange;
+    if (!cart.items.some((item) => matchesItem(item, itemId))) {
+      return { success: false, status: 404, message: "Cart item not found" };
+    }
+
+    data = {
+      items: cart.items.map((item) => ({
+        ...toStoredItem(item),
+        quantity: matchesItem(item, itemId) ? quantity : item.quantity,
+      })),
+    };
+  }
+
+  if (data.syncItems) {
+    const merged = new Map(cart.items.map((item) => [itemKey(item), toStoredItem(item)]));
+    for (const item of data.syncItems) {
+      const key = itemKey(item);
+      merged.set(key, { ...merged.get(key), ...item });
+    }
+    data = { items: [...merged.values()] };
+  }
 
   if (data.items) {
     const totals = await calculateCartTotals(data.items, null, 0);
@@ -139,11 +175,12 @@ const updateCart = async (userId, data) => {
       };
     }
 
-    cart.items = totals.items.map(toStoredItem);
+    cart.items = preserveCartLines(cart, totals.items);
   }
 
   if (data.removeCoupon) {
     cart.coupon = null;
+    cart.discountCode = null;
   } else if (data.couponCode) {
     const result = await findUsableCoupon(data.couponCode, userId, cart.items);
 
@@ -151,10 +188,13 @@ const updateCart = async (userId, data) => {
       return result;
     }
 
-    cart.coupon = result.data._id;
+    cart.coupon = null;
+    cart.discountCode = result.data.code;
   }
 
-  await cart.save();
+  if (!(await saveActiveCart(cart))) {
+    return { success: false, status: 409, message: "Your cart changed. Try again." };
+  }
 
   return {
     success: true,
@@ -164,7 +204,7 @@ const updateCart = async (userId, data) => {
   };
 };
 const clearCart = async (userId) => {
-  await Cart.updateOne({ user: userId, status: "active" }, { $set: { items: [], coupon: null } });
+  await Cart.updateOne({ user: userId, status: "active", ...unlockedCart() }, { $set: { items: [], coupon: null, discountCode: null }, $inc: { revision: 1 } });
 
   return { success: true };
 };
@@ -174,5 +214,7 @@ export default {
   addToCart,
   removeFromCart,
   updateCart,
+  sync: (userId, items) => updateCart(userId, { syncItems: items }),
+  setQuantity: (userId, itemId, quantity) => updateCart(userId, { quantityChange: { itemId, quantity } }),
   clearCart,
 };

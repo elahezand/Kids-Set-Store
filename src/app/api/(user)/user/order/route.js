@@ -1,9 +1,8 @@
 import connectToDB from "@/configs/db";
 import orderService from "@/services/server/user/order";
 import { authUser } from "@/utils/auth/authGuard";
-import { handleRouteError, jsonError, respond, validationError } from "@/utils/apiResponse";
-import validate from "@/utils/validate";
-import { checkoutSchema } from "@/validators/order";
+import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
+import { checkout } from "@/services/server/user/checkoutRoute";
 
 export async function GET(request) {
   try {
@@ -29,45 +28,6 @@ export async function GET(request) {
   }
 }
 
-export async function POST(request) {
-  try {
-    await connectToDB();
-
-    const user = await authUser();
-
-    if (!user || user.status === "expired") {
-      return jsonError("Unauthorized", 401);
-    }
-
-    const body = await request.json().catch(() => ({}));
-    const parsed = validate(checkoutSchema, body);
-
-    if (!parsed.success) {
-      return validationError(parsed.errors);
-    }
-
-    const { shippingAddress, paymentMethod, idempotencyKey, useWallet } = parsed.data;
-
-    const result = await orderService.checkout(
-      user._id,
-      shippingAddress,
-      paymentMethod,
-      idempotencyKey || null,
-      useWallet || false
-    );
-
-    if (!result.success) {
-      return jsonError(result.message, result.status, result.details);
-    }
-
-    return respond(
-      {
-        success: true,
-        data: result.data,
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    return handleRouteError(error);
-  }
+export function POST(request) {
+  return checkout(request, false);
 }

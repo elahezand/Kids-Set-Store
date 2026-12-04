@@ -7,7 +7,7 @@ import { walletSpentOn } from "@/services/server/shared/wallet";
 import { round2 } from "@/utils/pricing";
 import {
   finalizeOrder,
-  revertOrder,
+  cancelOrderTransaction,
   autoCompleteShippedOrders,
   pastDueQuery,
   pastDueAt,
@@ -59,7 +59,10 @@ const resolvePendingPayments = async () => {
     paymentStatus: { $in: ["pending", "failed"] },
     paymentMethod: { $ne: "cash" },
     status: { $nin: ["cancelled", "completed"] },
-    createdAt: { $lte: deadline },
+    $or: [
+      { paymentDeadline: { $lte: new Date() } },
+      { paymentDeadline: null, createdAt: { $lte: deadline } },
+    ],
   })
     .select("_id")
     .limit(BATCH)
@@ -76,7 +79,10 @@ const resolvePendingPayments = async () => {
           _id,
           paymentStatus: { $in: ["pending", "failed"] },
           status: { $nin: ["cancelled", "completed"] },
-          $or: [{ finalizedAt: null }, { finalizedAt: { $lt: staleBefore } }],
+          $and: [
+            { $or: [{ finalizedAt: null }, { finalizedAt: { $lt: staleBefore } }] },
+            { $or: [{ verifyLockedUntil: null }, { verifyLockedUntil: { $lte: new Date() } }] },
+          ],
         },
         { $set: { finalizedAt: new Date() } },
         { returnDocument: "after" }
@@ -116,10 +122,8 @@ const resolvePendingPayments = async () => {
         logger.info(`[sweeper] order ${order._id} was paid after all - finalized`);
       } else {
         order.finalizedAt = null;
-        order.status = "cancelled";
-        order.$locals.skipStatusNotify = true;
         await order.save();
-        await revertOrder(order);
+        await cancelOrderTransaction(order._id, { actor: "system", reason: "Payment expired" });
         cancelled++;
         logger.info(`[sweeper] order ${order._id} was never paid - cancelled`);
       }

@@ -10,16 +10,30 @@ interface ProductContentProps {
   product: ProductView;
   commentsCount: number;
   isFavorited?: boolean;
+  initialVariantId?: string;
+  initialQuantity?: number;
 }
 
-const ProductContent = ({ product, commentsCount, isFavorited }: ProductContentProps) => {
-  const selection = useVariantSelection(product);
+const ProductContent = ({
+  product,
+  commentsCount,
+  isFavorited,
+  initialVariantId,
+  initialQuantity,
+}: ProductContentProps) => {
+  const selection = useVariantSelection(product, initialVariantId);
 
   return (
     <>
-      <div className="flex flex-col gap-8 md:flex-row md:gap-10 lg:gap-14">
+      <div className="storefront-surface flex flex-col gap-6 md:flex-row md:gap-8 lg:gap-12">
         <Gallery images={product.images} title={product.name} />
-        <Details product={product} commentsCount={commentsCount} selection={selection} isFavorited={isFavorited} />
+        <Details
+          product={product}
+          commentsCount={commentsCount}
+          selection={selection}
+          isFavorited={isFavorited}
+          initialQuantity={selection.selected?._id === initialVariantId ? initialQuantity : undefined}
+        />
       </div>
 
       <Tabs longDescription={product.longDescription} specs={product.specs} />

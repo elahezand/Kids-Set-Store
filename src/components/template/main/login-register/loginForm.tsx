@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { safeShoppingReturn } from "@/utils/shoppingLogin";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -40,6 +42,7 @@ const LoginForm = ({ showRegisterForm }: { showRegisterForm: () => void }) => {
     defaultValues: { identifier: "", password: "", remember: false },
   });
 
+  const returnTo = safeShoppingReturn(useSearchParams().get("returnTo"));
   const signIn = useSignIn();
   const sendOtp = useSendOtp({ onSent: (phone) => setOtpPhone(phone) });
 
@@ -58,26 +61,45 @@ const LoginForm = ({ showRegisterForm }: { showRegisterForm: () => void }) => {
   return (
     <form onSubmit={handleSubmit((data) => signIn.mutate(data))} className="w-full" noValidate>
       <div className="auth-card">
+        <h1 className="text-3xl font-extrabold">Sign in</h1>
         <div className="text-left">
+          <label htmlFor="login-identifier" className="mb-1.5 block text-sm font-medium">
+            Email or phone number
+          </label>
           <input
+            id="login-identifier"
+            aria-invalid={Boolean(errors.identifier)}
+            aria-describedby={errors.identifier ? "login-identifier-error" : undefined}
             className="input"
             type="text"
-            placeholder="Email | Phone number"
             autoComplete="username"
             {...register("identifier")}
           />
-          {errors.identifier && <span className="field-error">{errors.identifier.message}</span>}
+          {errors.identifier && (
+            <span id="login-identifier-error" className="field-error">
+              {errors.identifier.message}
+            </span>
+          )}
         </div>
 
         <div className="text-left">
+          <label htmlFor="login-password" className="mb-1.5 block text-sm font-medium">
+            Password
+          </label>
           <input
+            id="login-password"
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "login-password-error" : undefined}
             className="input"
             type="password"
-            placeholder="Password"
             autoComplete="current-password"
             {...register("password")}
           />
-          {errors.password && <span className="field-error">{errors.password.message}</span>}
+          {errors.password && (
+            <span id="login-password-error" className="field-error">
+              {errors.password.message}
+            </span>
+          )}
         </div>
 
         <label className="flex cursor-pointer items-center gap-1.5">
@@ -130,8 +152,11 @@ const LoginForm = ({ showRegisterForm }: { showRegisterForm: () => void }) => {
         </button>
       </div>
 
-      <Link href={ROUTES.home} className="btn btn-accent mx-auto mt-6 w-max">
-        Cancel
+      <Link
+        href={returnTo?.startsWith(ROUTES.products) ? returnTo : ROUTES.products}
+        className="btn btn-ghost mx-auto mt-6 w-max"
+      >
+        Back to shopping
       </Link>
     </form>
   );
