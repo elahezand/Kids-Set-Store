@@ -5,7 +5,7 @@ import type { ProductCardData } from "@/types";
 
 const Latest = ({ products = [] }: { products?: ProductCardData[] }) => {
   return (
-    <div className="home-container">
+    <div id="new-arrivals" className="home-container home-section home-section--latest scroll-mt-24">
       <SectionHeader eyebrow="Just in" title="New Arrivals" href={`${ROUTES.products}?sort=latest`} />
       {products.length ? (
         <div

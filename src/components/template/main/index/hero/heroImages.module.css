@@ -1,0 +1,45 @@
+.mirrorCaption {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--hero-photo-height) * 0.5);
+  right: calc(var(--hero-photo-height) * 0.21);
+  width: calc(var(--hero-photo-height) * 0.14);
+  translate: 50% -50%;
+  rotate: -4deg;
+  color: #56281b;
+  text-align: center;
+  font-family: "Segoe Script", "Bradley Hand", cursive;
+  font-size: clamp(0.65rem, 2.8vw, 1.15rem);
+  font-weight: 600;
+  line-height: 1.15;
+  pointer-events: none;
+}
+
+.ink {
+  display: block;
+  animation: write 1.35s steps(18, end) both;
+}
+
+@keyframes write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (min-width: 48rem) {
+  .mirrorCaption {
+    top: 50%;
+    right: 11%;
+    width: 7%;
+    font-size: clamp(0.85rem, 1.65vw, 1.85rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink {
+    animation: none;
+  }
+}

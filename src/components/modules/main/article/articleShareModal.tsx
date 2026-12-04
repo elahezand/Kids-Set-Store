@@ -21,7 +21,7 @@ export default function ArticleShareModal({ share, onClose }: ArticleShareModalP
             rel="noopener noreferrer"
             aria-label={`Share on ${name}`}
             onClick={onClose}
-            className="flex size-11 items-center justify-center rounded-full bg-text text-white transition-colors hover:bg-coral-300"
+            className="flex size-11 items-center justify-center rounded-full bg-text text-white transition-colors hover:bg-brand-300"
           >
             <Icon />
           </a>

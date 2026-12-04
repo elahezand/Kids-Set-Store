@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LuChevronDown, LuChevronRight, LuMenu, LuX } from "react-icons/lu";
@@ -16,15 +16,16 @@ interface MobileMenuProps {
   tree?: CategoryNode[];
   username?: string | null;
   favoriteCount?: number;
-  logo?: string | null;
 }
 
-export default function MobileMenu({ tree = [], username = null, favoriteCount = 0, logo = null }: MobileMenuProps) {
+export default function MobileMenu({ tree = [], username = null, favoriteCount = 0 }: MobileMenuProps) {
   const isLoggedIn = Boolean(username);
   const [open, setOpen] = useState(false);
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [openSub, setOpenSub] = useState<string | null>(null);
   const pathname = usePathname();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setOpen(false);
@@ -33,15 +34,33 @@ export default function MobileMenu({ tree = [], username = null, favoriteCount =
   useEffect(() => {
     if (!open) return;
 
-    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Tab" || !panel.current) return;
+      const available = Array.from(
+        panel.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled])")
+      ).filter((element) => element.getClientRects().length > 0);
+      const first = available[0];
+      const last = available.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
     const previousOverflow = document.body.style.overflow;
+    const returnFocus = trigger.current;
 
     document.body.style.overflow = "hidden";
+    panel.current?.querySelector("button")?.focus();
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      returnFocus?.focus();
     };
   }, [open]);
 
@@ -54,6 +73,7 @@ export default function MobileMenu({ tree = [], username = null, favoriteCount =
     <div className="lg:hidden">
       <button
         type="button"
+        ref={trigger}
         onClick={() => setOpen(true)}
         aria-label="Open menu"
         aria-expanded={open}
@@ -73,10 +93,13 @@ export default function MobileMenu({ tree = [], username = null, favoriteCount =
 
       <div
         id="mobile-menu"
+        ref={panel}
+        inert={!open}
+        aria-hidden={!open}
         role="dialog"
         aria-modal="true"
         aria-label="Main menu"
-        className={`fixed inset-y-0 left-0 z-[9999] flex h-[100dvh] w-[320px] max-w-[88vw] flex-col bg-white shadow-float transition-transform duration-300 ease-out dark:bg-ink-900 ${
+        className={`fixed inset-y-0 left-0 z-[9999] flex h-[100dvh] w-[320px] max-w-[88vw] flex-col bg-shop-surface shadow-float transition-transform duration-300 ease-out dark:bg-ink-900 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -86,16 +109,16 @@ export default function MobileMenu({ tree = [], username = null, favoriteCount =
             className="flex items-center text-xl font-bold text-brand-600 dark:text-brand-300"
             aria-label="Home"
           >
-            <SiteLogo src={logo} className="h-9 w-auto max-w-[140px]" />
+            <SiteLogo className="text-xl" />
           </Link>
 
           <div className="flex items-center gap-3 text-xl text-gray-800 dark:text-gray-300">
-            <ThemeToggle />
+            <ThemeToggle animate />
             <CartCount isLoggedIn={isLoggedIn} />
             <FavoritesCount
               isLoggedIn={isLoggedIn}
               initialCount={favoriteCount}
-              badgeClassName="-right-2 -top-2 bg-coral-400"
+              badgeClassName="-right-2 -top-2 bg-brand-400"
             />
             <button
               type="button"

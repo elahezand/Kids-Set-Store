@@ -28,10 +28,8 @@ export default function NavbarShell({ children }: { children: ReactNode }) {
   return (
     <nav
       data-scrolled={scrolled}
-      className={`fixed inset-x-0 z-[9999] mx-auto transition-all duration-300 ease-out ${
-        scrolled
-          ? "top-[5px] h-[70px] rounded-2xl bg-brand-600 text-white shadow-float sm:mx-4 lg:mx-6 dark:bg-brand-800"
-          : "top-0 h-24 bg-transparent text-text-dark dark:text-white"
+      className={`fixed inset-x-0 top-0 z-[9999] mx-auto h-[72px] border-b border-brand-100 bg-shop-surface text-shop-brown transition-shadow dark:border-white/10 dark:bg-ink-950 dark:text-white ${
+        scrolled ? "shadow-card" : ""
       }`}
     >
       {children}

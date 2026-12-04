@@ -2,9 +2,31 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { MathUtils, type Mesh } from "three";
-import { createStarGeometry } from "@/components/template/main/index/hero/shapes";
+import { ExtrudeGeometry, MathUtils, Shape, type Mesh } from "three";
 import { SCROLL_STAR_COLOR } from "@/components/template/main/index/scrollStar/scrollStarStore";
+
+const createStarGeometry = (outer = 0.5, inner = 0.22, depth = 0.16) => {
+  const shape = new Shape();
+  for (let i = 0; i < 10; i++) {
+    const radius = i % 2 === 0 ? outer : inner;
+    const angle = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+
+  const geometry = new ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.05,
+    bevelSize: 0.05,
+    bevelSegments: 3,
+  });
+  geometry.center();
+  return geometry;
+};
 
 export type SpinRef = { current: number };
 

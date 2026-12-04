@@ -1,4 +1,5 @@
 import Comment from "@/model/comment";
+import Product from "@/model/product";
 import { paginate } from "@/utils/paginate";
 import { listLimit } from "@/utils/listQuery";
 import { isValidObjectId } from "mongoose";
@@ -83,9 +84,36 @@ const countByProduct = async (product) => {
   });
 };
 
+const getLatestVerifiedReviews = () =>
+  Comment.aggregate([
+    {
+      $match: {
+        parentId: null,
+        status: "approved",
+        deletedAt: null,
+        verifiedPurchase: true,
+        rating: { $gte: 1, $lte: 5 },
+      },
+    },
+    { $sort: { _id: -1 } },
+    {
+      $lookup: {
+        from: Product.collection.name,
+        localField: "product",
+        foreignField: "_id",
+        pipeline: [{ $match: { status: "active" } }, { $project: { title: 1 } }],
+        as: "product",
+      },
+    },
+    { $unwind: "$product" },
+    { $limit: 3 },
+    { $project: { body: 1, rating: 1, product: 1 } },
+  ]);
+
 const commentService = {
   getByProduct,
   countByProduct,
+  getLatestVerifiedReviews,
 };
 
 export default commentService;

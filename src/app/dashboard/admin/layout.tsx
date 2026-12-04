@@ -2,9 +2,7 @@ import PanelShell from "@/components/modules/panel/panelShell";
 import RefreshAccessToken from "@/components/modules/ui/refreshAccessToken";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/utils/auth/panelUser";
-import infoService from "@/services/server/public/info";
 import type { ReactNode } from "react";
-import type { SiteInfo } from "@/types";
 
 export const metadata: Metadata = {
   title: { template: "%s | Admin | SET KIDS", default: "Admin | SET KIDS" },
@@ -12,11 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const [{ user, expired }, info] = await Promise.all([requireAdmin(), infoService.getSiteInfo()]);
+  const { user, expired } = await requireAdmin();
 
   return (
     <RefreshAccessToken shouldRefresh={expired}>
-      <PanelShell variant="admin" user={user} logo={(info as SiteInfo | null)?.logo}>
+      <PanelShell variant="admin" user={user}>
         {children}
       </PanelShell>
     </RefreshAccessToken>

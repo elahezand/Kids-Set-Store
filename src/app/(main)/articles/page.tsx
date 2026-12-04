@@ -1,3 +1,4 @@
+import SectionHeader from "@/components/modules/main/sectionHeader";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import ArticlesList from "@/components/template/main/articles/articlesList";
 import ArticlesSearch from "@/components/template/main/articles/articlesSearch";
@@ -42,13 +43,16 @@ export default async function ArticlesPage({ searchParams }: PageProps) {
   return (
     <div className="page-container">
       <Breadcrumb route="articles" title="Articles" />
-      <ArticlesSearch categories={categories} />
-      <ArticlesList
-        key={listKey({ q, category })}
-        query={{ q, category }}
-        initialPage={toInitialPage(result, limit)}
-        limit={limit}
-      />
+      <SectionHeader as="h1" title="Articles" />
+      <div className="storefront-surface">
+        <ArticlesSearch categories={categories} />
+        <ArticlesList
+          key={listKey({ q, category })}
+          query={{ q, category }}
+          initialPage={toInitialPage(result, limit)}
+          limit={limit}
+        />
+      </div>
     </div>
   );
 }

@@ -16,12 +16,12 @@ export default function ArticleCard({ _id, slug, author, title, cover, excerpt, 
   };
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-gray-100 transition-shadow hover:shadow-float dark:bg-ink-800 dark:ring-white/10">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-shop-surface ring-1 ring-brand-900/5 transition-shadow hover:shadow-card dark:bg-ink-900 dark:ring-white/5">
       <Link
         href={href}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative block aspect-[4/3] overflow-hidden bg-brand-50 dark:bg-ink-900"
+        className="relative block aspect-[4/3] overflow-hidden bg-brand-50 dark:bg-ink-800"
       >
         {cover && (
           <Image
@@ -36,7 +36,7 @@ export default function ArticleCard({ _id, slug, author, title, cover, excerpt, 
         {date && (
           <time
             dateTime={String(createdAt)}
-            className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-text-dark shadow-card dark:bg-ink-900/90 dark:text-gray-100"
+            className="absolute top-3 left-3 rounded-full bg-shop-surface/95 px-3 py-1 text-xs font-semibold text-text-dark shadow-card dark:bg-ink-900/90 dark:text-gray-100"
           >
             {date}
           </time>
@@ -57,7 +57,7 @@ export default function ArticleCard({ _id, slug, author, title, cover, excerpt, 
           <p className="mt-2 line-clamp-2 min-h-12 text-sm leading-6 text-gray-600 dark:text-gray-400">{excerpt}</p>
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-4 dark:border-white/10">
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-brand-900/5 pt-4 dark:border-white/5">
           <span className="flex min-w-0 items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
             <Image
               width={28}

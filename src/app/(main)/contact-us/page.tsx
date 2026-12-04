@@ -1,3 +1,4 @@
+import SectionHeader from "@/components/modules/main/sectionHeader";
 import Image from "next/image";
 import { LuMail, LuMapPin, LuPhone } from "react-icons/lu";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
@@ -38,12 +39,13 @@ export default async function ContactPage() {
   return (
     <div className="page-container text-text dark:text-gray-100">
       <Breadcrumb route="contact-us" title="Contact Us" />
+      <SectionHeader as="h1" title="Contact Us" />
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
-        <div className="flex flex-col items-center justify-center gap-6">
-          <div className="relative w-full overflow-hidden rounded-3xl bg-gradient-to-b from-brand-50 to-sun-50 px-4 pt-8 sm:px-8">
+        <div className="storefront-surface flex flex-col items-center justify-center gap-6">
+          <div className="relative w-full overflow-hidden bg-brand-50 px-4 pt-8 sm:px-8 dark:bg-ink-800">
             <div
               aria-hidden="true"
-              className="absolute -top-14 -right-8 size-44 rounded-full bg-sun-400/25 blur-2xl dark:bg-sun-400/10"
+              className="absolute -top-14 -right-8 size-44 rounded-full bg-brand-100 dark:bg-ink-700"
             />
             <p className="relative text-center text-sm font-semibold text-brand-600 dark:text-brand-300">
               We&apos;d love to hear from you
@@ -63,9 +65,9 @@ export default async function ContactPage() {
             <ul className="flex w-full flex-col gap-3 rounded-2xl bg-brand-50 p-5 text-sm dark:bg-ink-800">
               {details.map(({ Icon, text, href }) => (
                 <li key={text} className="flex items-center gap-3">
-                  <Icon className="size-4 shrink-0 text-brand-600" />
+                  <Icon className="size-4 shrink-0 text-brand-600 dark:text-brand-300" />
                   {href ? (
-                    <a href={href} className="hover:text-brand-600">
+                    <a href={href} className="hover:text-brand-600 dark:hover:text-brand-200">
                       {text}
                     </a>
                   ) : (
@@ -78,7 +80,7 @@ export default async function ContactPage() {
 
           <ContactForm />
         </div>
-        <div className="h-[350px] overflow-hidden rounded-2xl shadow-card sm:h-[450px] md:h-full">
+        <div className="h-[350px] overflow-hidden sm:h-[450px] md:h-full">
           <MapLoader />
         </div>
       </div>

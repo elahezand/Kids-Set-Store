@@ -62,7 +62,7 @@ const Footer = ({ info = null }: { info?: SiteInfo | null }) => {
   const socialLinks = buildSocials(info);
 
   return (
-    <footer className="border-t border-gray-200 bg-gray-50 text-text dark:border-white/10 dark:bg-ink-950 dark:text-gray-300">
+    <footer className="border-t border-brand-200 bg-brand-100 text-shop-brown dark:border-white/10 dark:bg-ink-950 dark:text-gray-300">
       <div className="container-x grid gap-12 py-14 md:grid-cols-[1.4fr_2fr] md:gap-16 lg:py-16">
         <div>
           <Link
@@ -70,7 +70,7 @@ const Footer = ({ info = null }: { info?: SiteInfo | null }) => {
             className="inline-flex items-center text-2xl font-bold tracking-tight text-brand-600 dark:text-brand-300"
             aria-label="Home"
           >
-            <SiteLogo src={info?.logo} className="h-12 w-auto max-w-[180px]" />
+            <SiteLogo className="text-2xl" />
           </Link>
 
           <p className="mt-4 max-w-[42ch] text-sm leading-7 text-gray-700 dark:text-gray-500">
@@ -132,7 +132,7 @@ const Footer = ({ info = null }: { info?: SiteInfo | null }) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="flex size-9 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-white hover:text-brand-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-brand-300"
+                  className="flex size-9 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-shop-surface hover:text-brand-600 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-brand-300"
                 >
                   <Icon className="size-4" />
                 </a>

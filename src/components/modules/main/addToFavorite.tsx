@@ -32,8 +32,8 @@ export default function AddToFavorite({ productId, initialFavorited, compact = f
       title={label}
       className={
         compact
-          ? "flex size-9 items-center justify-center rounded-full bg-white text-base text-coral-500 shadow-card transition hover:scale-110 disabled:cursor-wait disabled:opacity-60 dark:bg-ink-800 dark:text-coral-300"
-          : "flex h-12 w-12 items-center justify-center rounded-xl border border-gray-300 text-xl text-coral-300 transition hover:border-coral-300 hover:bg-coral-300/10 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-300 dark:border-white/20"
+          ? "flex size-9 items-center justify-center rounded-full bg-shop-surface text-base text-brand-700 shadow-card transition hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-60 dark:bg-ink-800 dark:text-brand-200"
+          : "flex h-12 w-12 items-center justify-center rounded-xl border border-gray-300 text-xl text-brand-300 transition hover:border-brand-300 hover:bg-brand-300/10 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-white/20"
       }
     >
       {isFavorited ? <FaHeart /> : <FaRegHeart />}

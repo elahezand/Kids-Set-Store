@@ -1,11 +1,13 @@
 import ArticlesSlider from "@/components/template/main/index/articlesSlider";
 import Categories from "@/components/template/main/index/categories";
+import CustomerReviews, { type CustomerReview } from "@/components/template/main/index/customerReviews";
 import Latest from "@/components/template/main/index/latest";
 import ProductSlider from "@/components/template/main/index/productSlider";
 import Promote from "@/components/template/main/index/promote/promote";
 import connectToDB from "@/configs/db";
 import articleService from "@/services/server/public/article";
 import categoryService from "@/services/server/public/category";
+import commentService from "@/services/server/public/comment";
 import productService from "@/services/server/public/product";
 import statService from "@/services/server/public/stats";
 import { toPlain } from "@/utils/format";
@@ -50,6 +52,15 @@ export async function BestSellersSection() {
 export async function CategoriesSection() {
   const categories = await load<CategoryNode[]>("categories", () => categoryService.getAllCategories(), []);
   return <Categories categories={toPlain(categories.slice(0, 5))} />;
+}
+
+export async function CustomerReviewsSection() {
+  const reviews = await load<CustomerReview[] | null>(
+    "customer reviews",
+    () => commentService.getLatestVerifiedReviews(),
+    null
+  );
+  return <CustomerReviews reviews={reviews ? toPlain(reviews) : []} unavailable={reviews === null} />;
 }
 
 export async function ArticlesSection() {

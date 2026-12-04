@@ -4,6 +4,7 @@ import {
   ArticlesSection,
   BestSellersSection,
   CategoriesSection,
+  CustomerReviewsSection,
   LatestSection,
   PromoteSection,
 } from "@/components/template/main/index/homeSections";
@@ -12,7 +13,6 @@ import SaleCord from "@/components/template/main/index/saleCord";
 import ScrollStar from "@/components/template/main/index/scrollStar/scrollStar";
 import SectionSkeleton from "@/components/template/main/index/sectionSkeleton";
 import TrustStrip from "@/components/template/main/index/trustStrip";
-import VideoShowcase from "@/components/template/main/index/videoShowcase";
 import { SITE_URL } from "@/utils/constants";
 import type { Metadata } from "next";
 
@@ -38,7 +38,7 @@ export default function Home() {
         </div>
         <TrustStrip />
       </div>
-      <div className="flex min-h-screen flex-col gap-24 pb-24 sm:gap-32 sm:pb-32 lg:gap-58 lg:pb-40 mt-24">
+      <div className="mt-8 flex flex-col gap-12 pb-12 sm:mt-16 sm:gap-24 sm:pb-16 lg:mt-20 lg:gap-32 lg:pb-20">
         <Suspense fallback={<SectionSkeleton variant="block" />}>
           <CategoriesSection />
         </Suspense>
@@ -47,13 +47,15 @@ export default function Home() {
           <LatestSection />
         </Suspense>
 
-        <PromoText />
-
         <Suspense fallback={<SectionSkeleton />}>
           <BestSellersSection />
         </Suspense>
 
-        <VideoShowcase />
+        <Suspense fallback={null}>
+          <CustomerReviewsSection />
+        </Suspense>
+
+        <PromoText />
 
         <Suspense fallback={<SectionSkeleton count={3} />}>
           <ArticlesSection />

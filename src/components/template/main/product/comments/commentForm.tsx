@@ -54,7 +54,11 @@ const CommentForm = ({ productId }: { productId: string }) => {
                 aria-label={`${value} star${value > 1 ? "s" : ""}`}
                 onClick={() => setValue("rating", value, { shouldValidate: true, shouldDirty: true })}
               >
-                <IoMdStar className={value <= rating ? "text-orange-500" : "text-gray-500 dark:text-gray-400"} />
+                <IoMdStar
+                  className={
+                    value <= rating ? "text-brand-600 dark:text-brand-300" : "text-gray-500 dark:text-gray-400"
+                  }
+                />
               </button>
             );
           })}

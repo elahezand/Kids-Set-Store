@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { LuSearch } from "react-icons/lu";
+import { ROUTES } from "@/utils/constants";
 import LoadMore from "@/components/modules/main/loadMore";
 import ProductCard from "@/components/modules/main/productCard";
 import { useProductListing } from "@/services/client/listing";
@@ -18,11 +21,22 @@ export default function ProductList({ query, initialPage, limit = 12 }: ProductL
   );
 
   if (!products.length) {
-    return <p className="py-16 text-center text-gray-700 dark:text-gray-500">No products match your filters.</p>;
+    return (
+      <div className="rounded-3xl border border-brand-100 bg-brand-50 px-6 py-12 text-center dark:border-white/10 dark:bg-ink-800">
+        <LuSearch aria-hidden="true" className="mx-auto mb-4 size-8 text-brand-500" />
+        <h2 className="text-xl font-bold">No matching products</h2>
+        <Link href={ROUTES.products} className="btn btn-secondary mt-5">
+          Clear filters
+        </Link>
+      </div>
+    );
   }
 
   return (
     <>
+      <p role="status" className="mb-3 text-sm text-gray-700 dark:text-gray-300">
+        {products.length} {products.length === 1 ? "product" : "products"} shown
+      </p>
       <div className="grid w-full grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
         {products.map((item) => (
           <ProductCard key={item._id} {...item} />

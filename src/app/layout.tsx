@@ -45,7 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
 
-      <body className="bg-white transition-colors duration-300 dark:bg-ink-900">
+      <body>
         <QueryProvider>
           <div className="flex min-h-screen flex-col">
             <ScrollToTop />

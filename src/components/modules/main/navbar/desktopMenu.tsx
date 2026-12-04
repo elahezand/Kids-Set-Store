@@ -45,7 +45,7 @@ function SmallDropdown({
       )}
 
       <div className={`absolute top-full z-[1000] pt-2 ${align === "right" ? "right-0" : "left-0"} ${openOnHover}`}>
-        <ul className="min-w-52 rounded-2xl bg-white p-2 shadow-float dark:bg-ink-800">
+        <ul className="min-w-52 rounded-2xl bg-shop-surface p-2 shadow-float dark:bg-ink-900">
           {links.map((link) => (
             <li key={link.href}>
               <Link
@@ -77,7 +77,7 @@ function CategoryItem({ category }: { category: CategoryNode }) {
 
       {hasChildren && (
         <div className={`absolute inset-x-0 top-[calc(100%-20px)] z-[1000] pt-2 ${openOnHover}`}>
-          <div className="max-h-[70vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-float dark:bg-ink-800">
+          <div className="max-h-[70vh] overflow-y-auto rounded-2xl bg-shop-surface p-6 shadow-float dark:bg-ink-900">
             <div className="mb-4 flex items-center justify-between gap-4 border-b border-gray-100 pb-3 dark:border-white/10">
               <p className="text-base font-bold text-gray-900 dark:text-gray-100">{category.name}</p>
               <Link

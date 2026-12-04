@@ -14,8 +14,8 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      <Navbar logo={info?.logo} />
-      <main id="main-content" className="min-h-[60vh] pt-24">
+      <Navbar />
+      <main id="main-content" className="min-h-[60vh] flex-1 pt-[72px]">
         {children}
       </main>
       <ShowFooter info={info} />

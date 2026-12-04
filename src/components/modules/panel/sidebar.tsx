@@ -23,10 +23,9 @@ interface SidebarProps {
   variant?: PanelVariant;
   open?: boolean;
   onClose: () => void;
-  logo?: string | null;
 }
 
-export default function Sidebar({ variant = "user", open = false, onClose, logo = null }: SidebarProps) {
+export default function Sidebar({ variant = "user", open = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const nav = panelNav[variant] ?? panelNav.user;
   const groups = groupLinks(nav.links);
@@ -55,19 +54,13 @@ export default function Sidebar({ variant = "user", open = false, onClose, logo 
 
       <aside
         aria-label="Panel navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col border-r border-gray-200 bg-white transition-transform duration-300 dark:border-white/10 dark:bg-ink-950 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col border-r border-brand-100 bg-brand-50 transition-transform duration-300 motion-reduce:transition-none dark:border-white/10 dark:bg-ink-950 lg:visible lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200 px-5 dark:border-white/10">
           <Link href={nav.home} onClick={onClose} className="flex items-center gap-2.5">
-            {logo ? (
-              <SiteLogo src={logo} className="size-9 shrink-0 rounded-xl" />
-            ) : (
-              <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white shadow-card">
-                SK
-              </span>
-            )}
+            <SiteLogo markOnly className="text-[22px]" />
             <span className="leading-tight">
-              <span className="block text-sm font-bold tracking-wide text-gray-900 dark:text-gray-100">
+              <span className="block text-sm font-extrabold tracking-tight text-shop-brown dark:text-shop-cream">
                 {SITE_NAME}
               </span>
               <span className="block text-xs text-gray-700 dark:text-gray-500">{nav.title}</span>
@@ -96,7 +89,7 @@ export default function Sidebar({ variant = "user", open = false, onClose, logo 
                         aria-current={active ? "page" : undefined}
                         className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                           active
-                            ? "bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300"
+                            ? "bg-brand-200 font-semibold text-brand-900 dark:bg-brand-500/20 dark:text-brand-200"
                             : "text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-100"
                         }`}
                       >

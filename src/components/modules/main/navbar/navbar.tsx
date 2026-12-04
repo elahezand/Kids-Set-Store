@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LuSearch } from "react-icons/lu";
 import CartCount from "@/components/modules/main/navbar/cartCount";
 import DesktopMenu from "@/components/modules/main/navbar/desktopMenu";
 import FavoritesCount from "@/components/modules/main/navbar/favoritesCount";
@@ -13,7 +14,7 @@ import { getMe } from "@/utils/auth/authGuard";
 import { ROUTES } from "@/utils/constants";
 import type { CategoryNode } from "@/types";
 
-export default async function Navbar({ logo }: { logo?: string | null }) {
+export default async function Navbar() {
   await connectToDB();
 
   const [user, tree] = await Promise.all([getMe(), categoryService.getAllCategories() as Promise<CategoryNode[]>]);
@@ -22,22 +23,37 @@ export default async function Navbar({ logo }: { logo?: string | null }) {
   const isLoggedIn = Boolean(user);
   const favoriteCount: number = user ? (await favoriteService.getFavoriteCount(user._id)).data.count : 0;
 
+  const search = (
+    <Link
+      href={ROUTES.products + "#catalog-search"}
+      className="flex size-10 items-center justify-center rounded-full hover:bg-brand-100 dark:hover:bg-white/10"
+      aria-label="Search products"
+    >
+      <LuSearch aria-hidden="true" className="size-5" />
+    </Link>
+  );
+
   return (
     <NavbarShell>
       <div className="mx-auto flex h-full w-full max-w-container items-center justify-between gap-3 px-4 sm:px-6">
         <Link href={ROUTES.home} className="flex shrink-0 items-center text-2xl font-bold" aria-label="Home">
-          <SiteLogo src={logo} className="h-10 w-auto max-w-[160px] sm:h-12" />
+          <SiteLogo className="text-xl sm:text-2xl" />
         </Link>
 
         <DesktopMenu tree={tree} username={username} />
 
         <div className="hidden shrink-0 items-center gap-4 text-2xl lg:flex xl:gap-5">
-          <ThemeToggle />
+          {search}
+          <ThemeToggle animate />
           <CartCount isLoggedIn={isLoggedIn} />
           <FavoritesCount isLoggedIn={isLoggedIn} initialCount={favoriteCount} />
         </div>
 
-        <MobileMenu tree={tree} username={username} favoriteCount={favoriteCount} logo={logo} />
+        <div className="flex items-center gap-1 text-xl lg:hidden">
+          {search}
+          <CartCount isLoggedIn={isLoggedIn} />
+          <MobileMenu tree={tree} username={username} favoriteCount={favoriteCount} />
+        </div>
       </div>
     </NavbarShell>
   );

@@ -1,3 +1,4 @@
+import SectionHeader from "@/components/modules/main/sectionHeader";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import FilterSection from "@/components/template/main/products/filterSection";
 import ProductList from "@/components/template/main/products/productList";
@@ -45,22 +46,24 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     productService.getAllProducts({ ...query, limit }) as Promise<ListingResult>,
   ]);
 
-  const title = category?.title || (query.q ? `Search: ${query.q}` : "Products");
+  const title = category?.title || (query.q ? `Search: ${query.q}` : "Shop all");
 
   return (
     <div className="page-container">
       <Breadcrumb route="products" title={title} />
 
-      <h1 className="section-title mb-8 capitalize">{title}</h1>
+      <SectionHeader as="h1" title={title} />
 
       <FilterSection categories={tree} categoryFilters={toPlain(category?.filters ?? [])} />
 
-      <ProductList
-        key={listKey(query)}
-        query={query as ListingQuery}
-        initialPage={toInitialPage(result, limit)}
-        limit={limit}
-      />
+      <div className="storefront-surface">
+        <ProductList
+          key={listKey(query)}
+          query={query as ListingQuery}
+          initialPage={toInitialPage(result, limit)}
+          limit={limit}
+        />
+      </div>
     </div>
   );
 }

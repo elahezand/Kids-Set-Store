@@ -1,0 +1,256 @@
+.rack {
+  --rack-gap: 0.35rem;
+  --rack-wood: #967055;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--rack-gap);
+  row-gap: 1.25rem;
+  padding-inline: 0.85rem;
+  padding-bottom: 0.75rem;
+}
+
+.hangingCard {
+  --fabric: #ead9c5;
+  position: relative;
+  min-width: 0;
+  padding-top: 1.35rem;
+}
+
+.hangingCard:is([data-category="kids"], [data-category="children"]) {
+  --fabric: #d7a294;
+}
+
+.hangingCard:is([data-category="toddler"], [data-category="toddlers"]) {
+  --fabric: #dec1a5;
+}
+
+.hangingCard:is([data-category="shoe"], [data-category="shoes"], [data-category="footwear"]) {
+  --fabric: #ccbaa7;
+}
+
+.hangingCard::before {
+  position: absolute;
+  inset: 0 calc(var(--rack-gap) / -2) auto;
+  height: 0.25rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--rack-wood), white 27%), var(--rack-wood));
+  content: "";
+}
+
+.hangingCard:nth-child(odd)::before {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.hangingCard:nth-child(even)::before,
+.hangingCard:last-child::before {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+
+.hanger {
+  position: absolute;
+  z-index: 1;
+  top: -0.35rem;
+  left: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  translate: -50% 0;
+  color: var(--rack-wood);
+}
+
+.categoryLink {
+  position: relative;
+  display: block;
+  width: 72%;
+  max-width: 8.75rem;
+  margin-inline: auto;
+}
+
+.categoryLink:focus-visible {
+  outline-offset: 0.3rem;
+}
+
+.categoryLabel {
+  text-underline-offset: 0.25em;
+}
+
+.categoryLink:is(:hover, :focus-visible) .categoryLabel {
+  text-decoration: underline;
+}
+
+.garment {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  clip-path: polygon(
+    30% 13%,
+    41% 5%,
+    46% 12%,
+    54% 12%,
+    59% 5%,
+    70% 13%,
+    92% 29%,
+    79% 44%,
+    70% 37%,
+    70% 74%,
+    60% 83%,
+    57% 94%,
+    43% 94%,
+    40% 83%,
+    30% 74%,
+    30% 37%,
+    21% 44%,
+    8% 29%
+  );
+  background: linear-gradient(110deg, rgb(255 246 230 / 0.18), transparent 75%), var(--fabric);
+}
+
+.garment::before,
+.garment::after {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+}
+
+.garment::before {
+  inset: auto 0 11%;
+  margin-inline: auto;
+  width: 0.24rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(74 45 27 / 0.38);
+  box-shadow:
+    -0.5rem 0 rgb(74 45 27 / 0.38),
+    0.5rem 0 rgb(74 45 27 / 0.38);
+}
+
+.hangingCard:is([data-category="kids"], [data-category="children"]) .garment {
+  clip-path: polygon(
+    30% 16%,
+    38% 11%,
+    42% 3%,
+    58% 3%,
+    62% 11%,
+    70% 16%,
+    97% 49%,
+    83% 61%,
+    73% 48%,
+    73% 94%,
+    27% 94%,
+    27% 48%,
+    17% 61%,
+    3% 49%
+  );
+}
+
+.hangingCard:is([data-category="kids"], [data-category="children"]) .garment::before {
+  inset: auto 34% 16%;
+  width: auto;
+  aspect-ratio: 2 / 1;
+  border: 1px solid rgb(74 45 27 / 0.28);
+  border-radius: 42% 42% 20% 20%;
+  background: rgb(89 46 28 / 0.08);
+  box-shadow: none;
+}
+
+.hangingCard:is([data-category="kids"], [data-category="children"]) .garment::after {
+  inset: 20% 44% auto;
+  height: 13%;
+  border-inline: 1px solid rgb(74 45 27 / 0.42);
+}
+
+.hangingCard:is([data-category="toddler"], [data-category="toddlers"]) .garment {
+  clip-path: polygon(
+    26% 3%,
+    39% 3%,
+    39% 24%,
+    61% 24%,
+    61% 3%,
+    74% 3%,
+    74% 37%,
+    83% 94%,
+    56% 94%,
+    50% 62%,
+    44% 94%,
+    17% 94%,
+    26% 37%
+  );
+}
+
+.hangingCard:is([data-category="toddler"], [data-category="toddlers"]) .garment::before {
+  inset: 25% 0 auto;
+  box-shadow:
+    -0.85rem 0 rgb(74 45 27 / 0.38),
+    0.85rem 0 rgb(74 45 27 / 0.38);
+  background: none;
+}
+
+.hangingCard:is([data-category="toddler"], [data-category="toddlers"]) .garment::after {
+  inset: 31% 39% auto;
+  aspect-ratio: 1.25;
+  border: 1px solid rgb(74 45 27 / 0.28);
+  border-radius: 0 0 35% 35%;
+  background: rgb(89 46 28 / 0.08);
+}
+
+.hangingCard:is([data-category="shoe"], [data-category="shoes"], [data-category="footwear"]) .garment {
+  visibility: hidden;
+}
+
+.sneaker {
+  position: absolute;
+  inset: auto 9% 0;
+  top: 27%;
+  width: 82%;
+  height: auto;
+  color: #aa7e68;
+}
+
+:global(.dark) .sneaker {
+  color: #c8987f;
+}
+
+.hangingCard:is([data-category="shoe"], [data-category="shoes"], [data-category="footwear"]) .hanger {
+  display: none;
+}
+
+.hangingCard:is([data-category="shoe"], [data-category="shoes"], [data-category="footwear"]) .categoryLink::after {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 4 / 5;
+  background: linear-gradient(var(--rack-wood), var(--rack-wood)) center 81% / 94% 0.3rem no-repeat;
+  pointer-events: none;
+  content: "";
+}
+
+:global(.dark) .rack {
+  --rack-wood: #c49370;
+}
+
+:global(.dark) .hangingCard .garment {
+  background-color: color-mix(in srgb, var(--fabric), var(--color-ink-950) 40%);
+}
+
+@media (min-width: 48rem) {
+  .rack {
+    --rack-gap: 0.6rem;
+    max-width: 47rem;
+    margin-inline: auto;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    padding-inline: 1.5rem;
+  }
+
+  .hangingCard:nth-child(n)::before {
+    border-radius: 0;
+  }
+
+  .hangingCard:first-child::before {
+    border-start-start-radius: 999px;
+    border-end-start-radius: 999px;
+  }
+
+  .hangingCard:last-child::before {
+    border-start-end-radius: 999px;
+    border-end-end-radius: 999px;
+  }
+}

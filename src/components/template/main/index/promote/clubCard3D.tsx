@@ -52,12 +52,12 @@ export default function ClubCard3D({ bare = false }: { bare?: boolean }) {
               <span
                 key={i}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-2xl bg-coral-700"
+                className="absolute inset-0 rounded-2xl bg-brand-700"
                 style={{ transform: `translateZ(${i - CARD_THICKNESS / 2}px)` }}
               />
             ))}
 
-            <span className={`${face} bg-coral-500`} style={{ transform: `translateZ(${CARD_THICKNESS / 2}px)` }}>
+            <span className={`${face} bg-brand-500`} style={{ transform: `translateZ(${CARD_THICKNESS / 2}px)` }}>
               <span className="block text-xs font-semibold opacity-85">Member card</span>
               <span className="mt-1 block font-shabnam-bold text-2xl leading-tight">Set Kids Club</span>
               <span className="mt-5 flex gap-1.5" aria-hidden="true">

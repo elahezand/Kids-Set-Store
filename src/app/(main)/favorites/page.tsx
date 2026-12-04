@@ -1,3 +1,4 @@
+import SectionHeader from "@/components/modules/main/sectionHeader";
 import { shoppingLoginHref } from "@/utils/shoppingLogin";
 import { redirect } from "next/navigation";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
@@ -30,9 +31,7 @@ export default async function FavoritesPage() {
   return (
     <div className="page-container">
       <Breadcrumb route="favorites" title="Favorites" />
-      <header className="shop-heading-band storefront-heading">
-        <h1>Favorites</h1>
-      </header>
+      <SectionHeader as="h1" title="Favorites" />
       <div className="storefront-surface">
         <FavoriteItems initialPage={toInitialPage(result, LIMIT)} limit={LIMIT} />
       </div>

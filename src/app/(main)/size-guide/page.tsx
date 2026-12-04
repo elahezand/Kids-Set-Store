@@ -1,3 +1,4 @@
+import SectionHeader from "@/components/modules/main/sectionHeader";
 import Link from "next/link";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import { ROUTES } from "@/utils/constants";
@@ -48,12 +49,11 @@ export default function SizeGuidePage() {
   return (
     <div className="page-container max-w-5xl">
       <Breadcrumb title="Size guide" />
-      <header className="shop-heading-band storefront-heading">
-        <h1>Kids’ Size Guide</h1>
-        <p className="mt-2 max-w-[62ch] text-sm text-shop-cream/90 sm:text-base">
-          Take a few measurements, then use them to choose a size for baby clothes, kids’ outfits or shoes.
-        </p>
-      </header>
+      <SectionHeader
+        as="h1"
+        title="Kids’ Size Guide"
+        description="Take a few measurements, then use them to choose a size for baby clothes, kids’ outfits or shoes."
+      />
 
       <nav
         aria-label="On this page"

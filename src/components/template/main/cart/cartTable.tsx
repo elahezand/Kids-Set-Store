@@ -1,12 +1,13 @@
 "use client";
 
+import SectionHeader from "@/components/modules/main/sectionHeader";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { LuArrowLeft, LuArrowRight, LuCreditCard, LuMinus, LuPlus, LuTrash2 } from "react-icons/lu";
+import { LuArrowRight, LuCreditCard, LuMinus, LuPlus, LuTrash2 } from "react-icons/lu";
 import { TbShoppingCartX } from "react-icons/tb";
 import {
   CART_SKIP_MESSAGES,
@@ -140,22 +141,13 @@ const CartTable = ({
 
   return (
     <div className="w-full">
-      <header className="shop-heading-band storefront-heading flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
-            {checkoutMode ? "Checkout" : "Your bag"}
-          </h1>
-          <p className="mt-2 text-sm text-shop-cream/90">
-            {itemCount} {itemCount === 1 ? "item" : "items"}
-          </p>
-        </div>
-        <Link
-          href={checkoutMode ? ROUTES.cart : ROUTES.products}
-          className="btn text-shop-cream hover:bg-shop-cream/10 hover:text-white"
-        >
-          <LuArrowLeft aria-hidden="true" size={16} /> {checkoutMode ? "Back to bag" : "Continue shopping"}
-        </Link>
-      </header>
+      <SectionHeader
+        as="h1"
+        title={checkoutMode ? "Checkout" : "Your bag"}
+        eyebrow={itemCount + (itemCount === 1 ? " item" : " items")}
+        href={checkoutMode ? ROUTES.cart : ROUTES.products}
+        linkLabel={checkoutMode ? "Back to bag" : "Continue shopping"}
+      />
 
       {(Boolean(cart?.removedItems?.length) || cart?.couponRemoved) && (
         <div

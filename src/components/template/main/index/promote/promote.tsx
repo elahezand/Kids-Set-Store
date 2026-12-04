@@ -11,7 +11,7 @@ const buildStats = (stats: PublicStats | null) => [
   {
     value: stats ? compact(stats.activeUsers) : "-",
     label: "Happy families",
-    tone: "text-coral-600 dark:text-coral-300",
+    tone: "text-brand-600 dark:text-brand-300",
   },
   {
     value: stats ? compact(stats.activeProducts) : "-",
@@ -21,7 +21,7 @@ const buildStats = (stats: PublicStats | null) => [
   {
     value: stats?.averageRating ? String(stats.averageRating) : "-",
     label: "Average rating",
-    tone: "text-sun-600 dark:text-sun-300",
+    tone: "text-brand-600 dark:text-brand-300",
   },
   {
     value: stats ? compact(stats.successfulDeals) : "-",
@@ -38,7 +38,7 @@ const PERKS = [
 
 const Promote = ({ stats = null }: { stats?: PublicStats | null }) => {
   return (
-    <section className="home-container" aria-label="Set Kids Club">
+    <section className="home-section home-section--club min-w-0 px-4 sm:px-8 lg:px-12" aria-label="Set Kids Club">
       <SectionHeader
         eyebrow="Set Kids Club"
         title="More than a clothing store"
@@ -47,7 +47,7 @@ const Promote = ({ stats = null }: { stats?: PublicStats | null }) => {
 
       <div className="grid gap-20 pt-16 sm:pt-20 lg:grid-cols-2 lg:gap-8">
         <div
-          className="relative flex flex-col rounded-[2rem] bg-coral-50 px-6 pb-8 dark:bg-coral-500/10 sm:px-8"
+          className="relative flex flex-col rounded-[2rem] bg-brand-50 px-6 pb-8 dark:bg-ink-900 sm:px-8"
           data-aos="fade-up"
         >
           <div className="relative -mt-20 sm:-mt-24">
@@ -63,7 +63,7 @@ const Promote = ({ stats = null }: { stats?: PublicStats | null }) => {
               {PERKS.map(({ icon: Icon, label }) => (
                 <li
                   key={label}
-                  className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-coral-700 shadow-card sm:text-sm dark:bg-ink-800 dark:text-coral-300"
+                  className="flex items-center gap-1.5 rounded-full bg-shop-surface px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-card sm:text-sm dark:bg-ink-800 dark:text-brand-300"
                 >
                   <Icon className="size-3.5" aria-hidden="true" /> {label}
                 </li>
@@ -78,7 +78,7 @@ const Promote = ({ stats = null }: { stats?: PublicStats | null }) => {
         </div>
 
         <div
-          className="relative flex flex-col rounded-[2rem] bg-brand-50 px-6 pb-8 dark:bg-brand-500/10 sm:px-8"
+          className="relative flex flex-col rounded-[2rem] bg-brand-50 px-6 pb-8 dark:bg-ink-900 sm:px-8"
           data-aos="fade-up"
           data-aos-delay="100"
         >
@@ -86,7 +86,7 @@ const Promote = ({ stats = null }: { stats?: PublicStats | null }) => {
             {buildStats(stats).map((s, index) => (
               <li
                 key={s.label}
-                className={`rounded-2xl bg-white p-4 text-center shadow-float transition-transform duration-300 hover:-translate-y-1 sm:p-5 dark:bg-ink-800 ${
+                className={`rounded-2xl bg-shop-surface p-4 text-center shadow-float transition-transform duration-300 hover:-translate-y-1 sm:p-5 dark:bg-ink-800 ${
                   index % 2 === 1 ? "sm:translate-y-6 sm:hover:translate-y-5" : ""
                 }`}
               >

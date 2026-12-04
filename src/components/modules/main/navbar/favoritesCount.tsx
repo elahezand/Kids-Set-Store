@@ -14,7 +14,7 @@ interface FavoritesCountProps {
 export default function FavoritesCount({
   isLoggedIn = false,
   initialCount = 0,
-  badgeClassName = "-left-[9px] -top-[7px] bg-coral-300",
+  badgeClassName = "-left-[9px] -top-[7px] bg-brand-300",
 }: FavoritesCountProps) {
   const { data } = useFavoriteCount({ enabled: isLoggedIn, initialCount });
   const count = isLoggedIn ? (data?.data?.count ?? 0) : 0;

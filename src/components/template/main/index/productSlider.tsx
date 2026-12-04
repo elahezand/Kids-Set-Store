@@ -27,7 +27,7 @@ export default function ProductSlider({
   const canLoop = products.length > MAX_SLIDES_PER_VIEW;
 
   return (
-    <div className="home-container">
+    <section className="home-section home-section--bestsellers min-w-0 px-4 sm:px-8 lg:px-12" aria-label={title}>
       <SectionHeader eyebrow={eyebrow} title={title} href={href} />
       <Swiper
         slidesPerView={1}
@@ -48,6 +48,6 @@ export default function ProductSlider({
           </SwiperSlide>
         ))}
       </Swiper>
-    </div>
+    </section>
   );
 }

@@ -79,13 +79,12 @@ export default function SaleCord() {
       >
         <span
           aria-hidden="true"
-          className={`block w-1 rounded-b-full [--rope:40px] sm:w-[5px] sm:[--rope:72px] lg:[--rope:96px] ${
+          className={`block w-1 rounded-b-full [--rope:40px] [--rope-dark:var(--color-brand-800)] [--rope-light:var(--color-brand-300)] sm:w-[5px] sm:[--rope:72px] lg:[--rope:96px] dark:[--rope-dark:var(--color-brand-500)] dark:[--rope-light:var(--color-shop-cream)] ${
             dragging ? "" : "transition-[height] duration-500 ease-[cubic-bezier(.34,1.56,.64,1)]"
           }`}
           style={{
             height: `calc(var(--rope) + ${pull}px)`,
-            backgroundImage:
-              "repeating-linear-gradient(160deg, var(--color-coral-400) 0 5px, var(--color-brand-300) 5px 10px)",
+            backgroundImage: "repeating-linear-gradient(160deg, var(--rope-dark) 0 5px, var(--rope-light) 5px 10px)",
           }}
         />
 
@@ -97,13 +96,13 @@ export default function SaleCord() {
           onPointerCancel={onPointerUp}
           onKeyDown={onKeyDown}
           aria-label="Pull down to see products on sale"
-          className={`pointer-events-auto relative -mt-px flex touch-none flex-col items-center rounded-2xl px-3 pt-3 pb-2.5 text-white shadow-float transition-[transform,background-color] duration-200 select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500 sm:px-4 ${
+          className={`pointer-events-auto relative -mt-px flex touch-none flex-col items-center rounded-2xl px-3 pt-3 pb-2.5 text-shop-cream shadow-float transition-[transform,background-color,color] duration-200 select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500 sm:px-4 ${
             dragging ? "scale-105 cursor-grabbing" : "cursor-grab hover:-rotate-3"
-          } ${ready ? "bg-brand-600" : "bg-coral-500"}`}
+          } ${ready ? "bg-brand-900 dark:bg-shop-cream dark:text-brand-900" : "bg-brand-700 dark:bg-brand-800"}`}
         >
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 size-3 rounded-full border-2 border-white/80 bg-white/30"
+            className="absolute -top-1.5 size-3 rounded-full border-2 border-current bg-ink-950/25"
           />
           <LuPercent className="size-5 sm:size-6" aria-hidden="true" />
           <span className="mt-0.5 text-sm font-extrabold tracking-wider sm:text-base">SALE</span>

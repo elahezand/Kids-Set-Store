@@ -1,3 +1,4 @@
+import SectionHeader from "@/components/modules/main/sectionHeader";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -28,7 +29,7 @@ const CONTENT_CLASSES = [
   "[&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-bold",
   "[&_h3]:mb-3 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-brand-400",
   "[&_p]:mb-4",
-  "[&_a]:text-brand-600 [&_a]:underline [&_a]:underline-offset-2",
+  "[&_a]:text-brand-600 dark:[&_a]:text-brand-300 [&_a]:underline [&_a]:underline-offset-2",
   "[&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6",
   "[&_li]:mb-2",
   "[&_img]:my-4 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-xl",
@@ -147,11 +148,11 @@ export default async function Page({ params }: ArticlePageProps) {
       <Breadcrumb title={article.title} route="articles" />
       <div className="flex flex-col gap-8 text-text dark:text-gray-100 lg:flex-row lg:items-start lg:gap-10">
         <div className="w-full lg:w-[65%]">
-          <article className="card card-body sm:p-8">
-            <header className="mb-6">
-              <h1 className="mb-3 text-2xl font-bold leading-snug text-text-dark dark:text-white sm:text-3xl">{article.title}</h1>
+          <article className="storefront-surface">
+            <div className="mb-6">
+              <SectionHeader as="h1" title={article.title} />
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-500 dark:text-gray-400">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
                 <div className="flex items-center gap-2">
                   <Image
                     src={DEFAULT_AVATAR}
@@ -161,7 +162,7 @@ export default async function Page({ params }: ArticlePageProps) {
                     className="h-8 w-8 rounded-full object-cover"
                   />
 
-                  <strong className="font-semibold text-brand-600">{authorName}</strong>
+                  <strong className="font-semibold">{authorName}</strong>
                 </div>
 
                 {publishedDate && (
@@ -170,7 +171,7 @@ export default async function Page({ params }: ArticlePageProps) {
 
                 <span>{readingMinutes} min read</span>
               </div>
-            </header>
+            </div>
 
             {article.cover && (
               <div className="mb-6 overflow-hidden rounded-xl">
@@ -187,17 +188,17 @@ export default async function Page({ params }: ArticlePageProps) {
             )}
 
             {article.excerpt && (
-              <p className="mb-6 border-l-4 border-brand-400 pl-4 text-lg leading-8 text-gray-600 dark:text-gray-300">
+              <p className="mb-6 bg-brand-50 p-4 dark:bg-ink-800 text-lg leading-8 text-gray-600 dark:text-gray-300">
                 {article.excerpt}
               </p>
             )}
 
             <div className={CONTENT_CLASSES} dangerouslySetInnerHTML={{ __html: safeContent }} />
 
-            <footer className="mt-8 border-t border-gray-200 pt-4 dark:border-white/10">
+            <footer className="mt-8 border-t border-brand-900/5 pt-4 dark:border-white/10">
               <Link
                 href={ROUTES.articles}
-                className="text-sm font-medium text-brand-600 transition-colors hover:text-brand-700"
+                className="text-sm font-medium text-brand-600 transition-colors hover:text-brand-700 dark:text-brand-300 dark:hover:text-shop-cream"
               >
                 ← Back to all articles
               </Link>
@@ -206,9 +207,9 @@ export default async function Page({ params }: ArticlePageProps) {
         </div>
 
         {otherArticles.length > 0 && (
-          <aside className="w-full rounded-2xl bg-brand-50 p-6 dark:bg-brand-500/10 shadow-card sm:p-8 lg:sticky lg:top-24 lg:w-[35%]">
-            <div className="rounded-2xl bg-white p-6 shadow-float dark:bg-ink-800 sm:p-8">
-              <h2 className="relative pl-2 text-lg text-brand-600 before:absolute before:-left-4 before:-top-[5px] before:h-[39px] before:w-[22px] before:skew-x-[10deg] before:rounded-bl-[12px] before:rounded-tl-[8px] before:bg-brand-400">
+          <aside className="storefront-surface w-full lg:sticky lg:top-24 lg:w-[35%]">
+            <div>
+              <h2 className="relative pl-2 text-lg text-brand-600 dark:text-brand-200 before:absolute before:-left-4 before:-top-[5px] before:h-[39px] before:w-[22px] before:skew-x-[10deg] before:rounded-bl-[12px] before:rounded-tl-[8px] before:bg-brand-400">
                 New articles
               </h2>
 
