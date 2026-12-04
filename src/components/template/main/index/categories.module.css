@@ -78,6 +78,11 @@
   text-decoration: underline;
 }
 
+.garment,
+.sneaker {
+  scale: 1.14 1;
+}
+
 .garment {
   position: relative;
   display: block;

@@ -21,6 +21,7 @@ import {
   useSetCartQuantity,
 } from "@/services/client/cart";
 import { PLACEHOLDER_IMAGE, ROUTES } from "@/utils/constants";
+import { normalizeImageSrc } from "@/utils/normalizeImageSrc";
 import { formatPrice } from "@/utils/format";
 import { checkoutFormSchema } from "@/validators/order";
 import type { CartItem, CartView, CheckoutFormValues, SavedAddress, OnlineShippingAddress } from "@/types";
@@ -260,7 +261,7 @@ const CartTable = ({
                   >
                     <Link href={href} tabIndex={-1} aria-hidden="true">
                       <Image
-                        src={item.productId?.images?.[0] || PLACEHOLDER_IMAGE}
+                        src={normalizeImageSrc(item.productId?.images?.[0] || PLACEHOLDER_IMAGE)}
                         alt=""
                         width={100}
                         height={120}

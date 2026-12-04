@@ -14,6 +14,7 @@ import EmptyState from "@/components/modules/ui/emptyState";
 import Stars from "@/components/modules/ui/stars";
 import { useAdminProducts, useChangeProductStatus, useDeleteProduct } from "@/services/client/admin";
 import { PLACEHOLDER_IMAGE, ROUTES } from "@/utils/constants";
+import { normalizeImageSrc } from "@/utils/normalizeImageSrc";
 import { formatPrice } from "@/utils/format";
 import { PRODUCT_STATUS, PRODUCT_TABS, productState } from "@/utils/panelView";
 import { totalStock } from "@/utils/productForm";
@@ -86,7 +87,7 @@ export default function ProductsTable({ initialPage, params, filters, limit, cat
     <Image
       width={44}
       height={44}
-      src={product.images?.[0] || PLACEHOLDER_IMAGE}
+      src={normalizeImageSrc(product.images?.[0] || PLACEHOLDER_IMAGE)}
       alt=""
       className="size-11 shrink-0 rounded-lg border border-gray-200 object-cover dark:border-white/10"
     />

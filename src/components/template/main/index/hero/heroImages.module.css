@@ -1,17 +1,19 @@
 .mirrorCaption {
   position: absolute;
   z-index: 1;
-  top: calc(var(--hero-photo-height) * 0.5);
-  right: calc(var(--hero-photo-height) * 0.21);
-  width: calc(var(--hero-photo-height) * 0.14);
+  top: calc(var(--hero-photo-height) * 0.43);
+  right: max(10.8%, calc(var(--hero-photo-height) * 0.216));
+  width: max(6.6%, calc(var(--hero-photo-height) * 0.132));
+  overflow: hidden;
   translate: 50% -50%;
-  rotate: -4deg;
-  color: #56281b;
+  rotate: -2deg;
+  color: #744632;
   text-align: center;
+  text-wrap: balance;
   font-family: "Segoe Script", "Bradley Hand", cursive;
-  font-size: clamp(0.65rem, 2.8vw, 1.15rem);
+  font-size: clamp(0.65rem, 1.9vw, 0.9rem);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
   pointer-events: none;
 }
 
@@ -31,10 +33,10 @@
 
 @media (min-width: 48rem) {
   .mirrorCaption {
-    top: 50%;
-    right: 11%;
-    width: 7%;
-    font-size: clamp(0.85rem, 1.65vw, 1.85rem);
+    top: 43%;
+    right: 10.8%;
+    width: 6.6%;
+    font-size: clamp(0.7rem, 1.25vw, 1.4rem);
   }
 }
 

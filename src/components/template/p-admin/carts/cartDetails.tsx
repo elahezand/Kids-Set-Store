@@ -5,6 +5,7 @@ import { LuTrash2 } from "react-icons/lu";
 import Modal from "@/components/modules/ui/modal";
 import { useAdminCart } from "@/services/client/admin";
 import { PLACEHOLDER_IMAGE } from "@/utils/constants";
+import { normalizeImageSrc } from "@/utils/normalizeImageSrc";
 import { formatPrice } from "@/utils/format";
 import { cartState, personName, shortId, timeAgo } from "@/utils/panelView";
 import type { AdminCart } from "@/types";
@@ -67,7 +68,7 @@ export default function CartDetails({ cart, onDelete, onClose }: CartDetailsProp
                     className="flex items-center gap-3 py-3"
                   >
                     <Image
-                      src={item.productId?.images?.[0] || PLACEHOLDER_IMAGE}
+                      src={normalizeImageSrc(item.productId?.images?.[0] || PLACEHOLDER_IMAGE)}
                       alt=""
                       width={48}
                       height={48}

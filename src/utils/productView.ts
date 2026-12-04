@@ -1,4 +1,5 @@
 import { PLACEHOLDER_IMAGE } from "@/utils/constants";
+import { normalizeImageSrc } from "@/utils/normalizeImageSrc";
 import { calcFinalPrice } from "@/utils/pricing";
 import type {
   ProductCardData,
@@ -40,7 +41,7 @@ export const toProductView = (product: ProductDoc | null | undefined): ProductVi
   if (!product) return null;
 
   const variants = (product.variants ?? []).map(serializeVariant);
-  const images = (product.images ?? []).filter(Boolean);
+  const images = (product.images ?? []).filter(Boolean).map(normalizeImageSrc);
   const description = product.description ?? "";
 
   const available = variants.filter((variant) => variant.stock > 0);
