@@ -146,6 +146,7 @@ export default function MobileMenu({ tree = [], username = null, favoriteCount =
                   <div className="flex items-center">
                     <Link
                       href={ROUTES.category(category.slug)}
+                      onClick={() => setOpen(false)}
                       className="flex-1 rounded-lg px-2 py-3.5 text-[15px] font-semibold capitalize text-text transition-colors hover:bg-gray-50 dark:text-gray-100 dark:hover:bg-white/5"
                     >
                       {category.name}
@@ -183,6 +184,7 @@ export default function MobileMenu({ tree = [], username = null, favoriteCount =
                                 <div className="flex items-center">
                                   <Link
                                     href={ROUTES.category(sub.slug)}
+                                    onClick={() => setOpen(false)}
                                     className="flex-1 rounded-lg px-2 py-2.5 text-sm capitalize text-gray-700 transition-colors hover:bg-gray-50 hover:text-brand-600 dark:text-gray-300 dark:hover:bg-white/5"
                                   >
                                     {sub.name}
@@ -215,6 +217,7 @@ export default function MobileMenu({ tree = [], username = null, favoriteCount =
                                           <li key={item.id}>
                                             <Link
                                               href={ROUTES.category(item.slug)}
+                                              onClick={() => setOpen(false)}
                                               className="block rounded-lg px-2 py-2 text-sm capitalize text-gray-600 transition-colors hover:text-brand-600 dark:text-gray-500"
                                             >
                                               {item.name}
@@ -232,6 +235,7 @@ export default function MobileMenu({ tree = [], username = null, favoriteCount =
                           <li>
                             <Link
                               href={ROUTES.category(category.slug)}
+                              onClick={() => setOpen(false)}
                               className="block rounded-lg px-2 py-2.5 text-sm font-semibold text-brand-600 transition-colors hover:text-brand-700"
                             >
                               View all {category.name}

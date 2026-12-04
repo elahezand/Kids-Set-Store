@@ -69,14 +69,14 @@ function CategoryItem({ category }: { category: CategoryNode }) {
   const hasChildren = category.children.length > 0;
 
   return (
-    <li className="group static">
+    <li className="group static flex h-full items-center">
       <Link href={ROUTES.category(category.slug)} className={topLinkClass}>
         {category.name}
         {hasChildren && <Arrow />}
       </Link>
 
       {hasChildren && (
-        <div className={`absolute inset-x-0 top-[calc(100%-20px)] z-[1000] pt-2 ${openOnHover}`}>
+        <div className={`absolute inset-x-0 top-full z-[1000] pt-2 ${openOnHover}`}>
           <div className="max-h-[70vh] overflow-y-auto rounded-2xl bg-shop-surface p-6 shadow-float dark:bg-ink-900">
             <div className="mb-4 flex items-center justify-between gap-4 border-b border-gray-100 pb-3 dark:border-white/10">
               <p className="text-base font-bold text-gray-900 dark:text-gray-100">{category.name}</p>
@@ -129,7 +129,7 @@ interface DesktopMenuProps {
 
 export default function DesktopMenu({ tree, username }: DesktopMenuProps) {
   return (
-    <ul className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+    <ul className="hidden h-full items-center gap-0.5 lg:flex xl:gap-1">
       <li>
         <Link href={ROUTES.home} className={topLinkClass}>
           Home
