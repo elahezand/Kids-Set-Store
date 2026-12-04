@@ -39,7 +39,7 @@ const Gallery = ({ images = [], title = "Product image" }: GalleryProps) => {
               fill
               priority={index === 0}
               sizes="(max-width: 768px) 100vw, 36vw"
-              className="object-contain"
+              className="object-contain dark:brightness-[0.86]"
             />
           </SwiperSlide>
         ))}
@@ -59,7 +59,7 @@ const Gallery = ({ images = [], title = "Product image" }: GalleryProps) => {
         >
           {list.map((src, index) => (
             <SwiperSlide key={`thumb-${src}-${index}`} className="relative">
-              <Image src={src} alt="" fill sizes="100px" className="object-contain" />
+              <Image src={src} alt="" fill sizes="100px" className="object-contain dark:brightness-[0.86]" />
             </SwiperSlide>
           ))}
         </Swiper>

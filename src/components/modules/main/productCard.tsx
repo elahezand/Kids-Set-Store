@@ -63,7 +63,7 @@ export default function ProductCard({
             src={img || PLACEHOLDER_IMAGE}
             alt=""
             sizes={IMAGE_SIZES}
-            className={`object-cover ${inStock ? "" : "opacity-65"}`}
+            className={`object-contain p-2 dark:brightness-[0.86] ${inStock ? "" : "opacity-65"}`}
           />
           {hoverImg && inStock && (
             <Image
@@ -71,7 +71,7 @@ export default function ProductCard({
               src={hoverImg}
               alt=""
               sizes={IMAGE_SIZES}
-              className="hidden object-cover opacity-0 motion-safe:transition-opacity [@media(hover:hover)]:block group-hover:opacity-100"
+              className="hidden bg-brand-50 object-contain p-2 opacity-0 motion-safe:transition-opacity [@media(hover:hover)]:block group-hover:opacity-100 dark:bg-ink-800 dark:brightness-[0.86]"
             />
           )}
         </Link>

@@ -143,6 +143,13 @@ const Details = ({ product, commentsCount, selection, isFavorited, initialQuanti
     [product]
   );
   const { selected, selectedAttributes, options, select, inStock, price, originalPrice } = selection;
+  const measurements = Object.entries(product.specs).filter(
+    ([label, value]) =>
+      value.trim() &&
+      /^(?:size chart|(?:size\s+.+?\s*[-–—:]\s*)?(?:height|chest|waist|hips?|inseam|foot length|garment length|sleeve length)(?:\s*\((?:cm|in)\))?)$/i.test(
+        label.trim()
+      )
+  );
 
   return (
     <div className="flex w-full flex-col gap-7 self-start md:sticky md:top-24 md:w-[63%]">
@@ -160,7 +167,7 @@ const Details = ({ product, commentsCount, selection, isFavorited, initialQuanti
         <p className="max-w-prose text-[15px] leading-7 text-gray-600 dark:text-gray-300">{product.shortDescription}</p>
       )}
 
-      {options.some(([attribute]) => /size/i.test(attribute)) && (
+      {(measurements.length > 0 || options.some(([attribute]) => /size/i.test(attribute))) && (
         <Link
           href={ROUTES.sizeGuide}
           className="self-start text-sm font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-200"
@@ -176,8 +183,24 @@ const Details = ({ product, commentsCount, selection, isFavorited, initialQuanti
         onSelect={select}
       />
 
+      {measurements.length > 0 && (
+        <details className="bg-brand-50 px-4 py-3 text-sm dark:bg-ink-800">
+          <summary className="cursor-pointer font-semibold text-brand-700 dark:text-brand-200">
+            Measurements for this item
+          </summary>
+          <dl className="mt-2 divide-y divide-brand-200 dark:divide-white/10">
+            {measurements.map(([label, value]) => (
+              <div key={label} className="grid grid-cols-2 gap-3 py-2">
+                <dt className="font-semibold">{label}</dt>
+                <dd className="min-w-0 whitespace-pre-line wrap-anywhere">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+
       <div className="flex flex-wrap items-stretch gap-3">
-        <div className="min-w-[240px] flex-1">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <AddToBasket
             key={selected?._id ?? "no-variant"}
             productId={product._id}

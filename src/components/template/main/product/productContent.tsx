@@ -32,7 +32,9 @@ const ProductContent = ({
           commentsCount={commentsCount}
           selection={selection}
           isFavorited={isFavorited}
-          initialQuantity={selection.selected?._id === initialVariantId ? initialQuantity : undefined}
+          initialQuantity={
+            (selection.selected?._id ?? null) === (initialVariantId ?? null) ? initialQuantity : undefined
+          }
         />
       </div>
 
