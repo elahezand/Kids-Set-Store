@@ -273,6 +273,22 @@
     @apply mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .home-motion :is(article, [data-home-item]) {
+      transition: translate 240ms cubic-bezier(0.2, 0.75, 0.25, 1), box-shadow 240ms ease-out;
+    }
+
+    .home-motion :is(article, [data-home-item]):focus-within {
+      translate: 0 -5px;
+    }
+
+    @media (hover: hover) {
+      .home-motion :is(article, [data-home-item]):hover {
+        translate: 0 -5px;
+      }
+    }
+  }
+
   .home-section {
     @apply bg-shop-surface py-8 sm:py-12 dark:bg-home-surface-dark;
     width: calc(100% - 2rem);

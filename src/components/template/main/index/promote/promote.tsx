@@ -49,7 +49,7 @@ const Promote = ({ stats = null }: { stats?: PublicStats | null }) => {
         <div className="grid gap-20 pt-16 sm:pt-20 lg:grid-cols-2 lg:gap-8">
           <div
             className="relative flex flex-col rounded-[2rem] bg-brand-50 px-6 pb-8 dark:bg-ink-900 sm:px-8"
-            data-aos="fade-up"
+            data-home-item
           >
             <div className="relative -mt-20 sm:-mt-24">
               <ClubCard3D bare />
@@ -80,8 +80,7 @@ const Promote = ({ stats = null }: { stats?: PublicStats | null }) => {
 
           <div
             className="relative flex flex-col rounded-[2rem] bg-brand-50 px-6 pb-8 dark:bg-ink-900 sm:px-8"
-            data-aos="fade-up"
-            data-aos-delay="100"
+            data-home-item
           >
             <ul className="relative -mt-16 grid grid-cols-2 gap-3 sm:-mt-20 sm:gap-4">
               {buildStats(stats).map((s, index) => (

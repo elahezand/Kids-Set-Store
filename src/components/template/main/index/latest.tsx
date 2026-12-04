@@ -11,7 +11,6 @@ const Latest = ({ products = [] }: { products?: ProductCardData[] }) => {
         {products.length ? (
           <div
             className="grid w-full grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-6 xl:grid-cols-5"
-            data-aos="fade-up"
           >
             {products.map((item) => (
               <ProductCard key={item._id} {...item} />

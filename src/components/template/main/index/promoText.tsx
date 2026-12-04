@@ -28,7 +28,7 @@ export default function PromoText() {
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle,var(--color-shop-cream)_1px,transparent_1.5px)] bg-size-[22px_22px] opacity-20 [mask-image:radial-gradient(ellipse_at_center,black,transparent_78%)]"
       />
       <div className="home-container relative grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div data-aos="fade-right">
+        <div>
           <h2
             id="promo-heading"
             className="max-w-[16ch] font-shabnam-bold text-3xl leading-tight text-white sm:text-4xl lg:text-5xl dark:text-shop-cream"
@@ -54,11 +54,11 @@ export default function PromoText() {
           </div>
         </div>
 
-        <div data-aos="fade-left">
+        <div>
           <p className="mb-4 text-base font-semibold">Shop by item</p>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             {items.map(({ icon: Icon, label, q }) => (
-              <li key={label}>
+              <li key={label} data-home-item>
                 <Link
                   href={`/products?q=${encodeURIComponent(q)}`}
                   className="group flex flex-col items-center gap-3 rounded-2xl bg-shop-surface px-4 py-5 text-center transition-colors hover:bg-shop-canvas dark:bg-ink-900 dark:hover:bg-ink-800"

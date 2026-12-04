@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Hero from "@/components/template/main/index/hero/hero";
+import HomeSectionMotion from "@/components/template/main/index/homeSectionMotion";
 import {
   ArticlesSection,
   BestSellersSection,
@@ -38,31 +39,31 @@ export default function Home() {
         </div>
         <TrustStrip />
       </div>
-      <div className="mt-8 flex flex-col gap-12 pb-12 sm:mt-16 sm:gap-24 sm:pb-16 lg:mt-20 lg:gap-32 lg:pb-20">
+      <div className="home-motion mt-10 flex flex-col gap-16 pb-12 sm:mt-20 sm:gap-28 sm:pb-16 lg:mt-24 lg:gap-36 lg:pb-20">
         <Suspense fallback={<SectionSkeleton variant="block" />}>
-          <CategoriesSection />
+          <HomeSectionMotion><CategoriesSection /></HomeSectionMotion>
         </Suspense>
 
         <Suspense fallback={<SectionSkeleton />}>
-          <LatestSection />
+          <HomeSectionMotion><LatestSection /></HomeSectionMotion>
         </Suspense>
 
         <Suspense fallback={<SectionSkeleton />}>
-          <BestSellersSection />
+          <HomeSectionMotion><BestSellersSection /></HomeSectionMotion>
         </Suspense>
 
         <Suspense fallback={null}>
-          <CustomerReviewsSection />
+          <HomeSectionMotion><CustomerReviewsSection /></HomeSectionMotion>
         </Suspense>
 
-        <PromoText />
+        <HomeSectionMotion><PromoText /></HomeSectionMotion>
 
         <Suspense fallback={<SectionSkeleton count={3} />}>
-          <ArticlesSection />
+          <HomeSectionMotion><ArticlesSection /></HomeSectionMotion>
         </Suspense>
 
         <Suspense fallback={<SectionSkeleton variant="block" />}>
-          <PromoteSection />
+          <HomeSectionMotion><PromoteSection /></HomeSectionMotion>
         </Suspense>
       </div>
     </div>

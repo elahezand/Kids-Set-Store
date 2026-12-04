@@ -12,6 +12,7 @@ import ConfirmDialog from "@/components/modules/ui/confirmDialog";
 import EmptyState from "@/components/modules/ui/emptyState";
 import { useAdminArticles, useDeleteArticle, useToggleArticle } from "@/services/client/admin";
 import { PLACEHOLDER_IMAGE, ROUTES } from "@/utils/constants";
+import { normalizeImageSrc } from "@/utils/normalizeImageSrc";
 import { formatDate } from "@/utils/format";
 import { ARTICLE_TABS, articleState } from "@/utils/panelView";
 import { filteredEmptyText } from "@/utils/adminFilters";
@@ -99,7 +100,7 @@ export default function ArticlesTable({ initialPage, params, filters, limit }: A
                   <Image
                     width={72}
                     height={48}
-                    src={article.cover || PLACEHOLDER_IMAGE}
+                    src={normalizeImageSrc(article.cover || PLACEHOLDER_IMAGE)}
                     alt=""
                     className="h-12 w-[72px] shrink-0 rounded-lg border border-gray-200 object-cover dark:border-white/10"
                   />

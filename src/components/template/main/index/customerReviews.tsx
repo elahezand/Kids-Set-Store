@@ -51,6 +51,7 @@ export default function CustomerReviews({
         <ul className="grid gap-3 md:grid-cols-3 md:gap-5">
           {visibleReviews.map(({ _id, product, rating, body }) => (
             <li
+              data-home-item
               key={_id}
               className="flex min-w-0 flex-col gap-3 border-s-2 border-brand-600 bg-shop-surface p-4 sm:p-5 dark:border-brand-300 dark:bg-ink-900"
             >

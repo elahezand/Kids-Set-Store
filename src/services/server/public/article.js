@@ -3,8 +3,11 @@ import Category from "@/model/category";
 import { isValidObjectId } from "mongoose";
 import paginate from "@/utils/paginate";
 import { listLimit } from "@/utils/listQuery";
+import { normalizeImageSrc } from "@/utils/normalizeImageSrc";
 
 const escapeRegex = (text) => String(text).replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+const normalizeCover = (article) =>
+  article.cover ? { ...article, cover: normalizeImageSrc(article.cover) } : article;
 
 const getPublicArticles = async (query = {}) => {
   const limit = listLimit(query, 15, 50);
@@ -42,7 +45,7 @@ const getPublicArticles = async (query = {}) => {
     filters.$or = [{ title: { $regex: regex } }, { excerpt: { $regex: regex } }];
   }
 
-  return paginate(Article, {
+  const result = await paginate(Article, {
     limit,
     cursor: query.cursor,
     filters,
@@ -53,6 +56,7 @@ const getPublicArticles = async (query = {}) => {
     ],
     select: "-content",
   });
+  return { ...result, data: result.data.map(normalizeCover) };
 };
 
 const getPublicArticleCategories = async () => {
@@ -108,7 +112,7 @@ const getPublicArticleById = async (idOrSlug) => {
 
   return {
     success: true,
-    data: article,
+    data: normalizeCover(article),
   };
 };
 
