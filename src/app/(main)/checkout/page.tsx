@@ -4,6 +4,7 @@ import Breadcrumb from "@/components/modules/main/breadcrumb";
 import CartTable from "@/components/template/main/cart/cartTable";
 import connectToDB from "@/configs/db";
 import cartService from "@/services/server/user/cart";
+import { sandboxRialsPerDemoDollar } from "@/services/server/shared/zarinpal";
 import { getMe } from "@/utils/auth/authGuard";
 import { toPlain } from "@/utils/format";
 import type { Metadata } from "next";
@@ -41,6 +42,7 @@ export default async function CheckoutPage() {
           addresses={toPlain(addresses)}
           defaultPhone={user.phone ?? ""}
           walletBalance={Number(user.wallet?.balance ?? 0)}
+          sandboxRialsPerDemoDollar={sandboxRialsPerDemoDollar}
         />
       </div>
     </div>

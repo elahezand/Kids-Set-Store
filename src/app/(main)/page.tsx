@@ -39,13 +39,13 @@ export default function Home() {
         </div>
         <TrustStrip />
       </div>
-      <div className="home-motion mt-10 flex flex-col gap-16 pb-12 sm:mt-20 sm:gap-28 sm:pb-16 lg:mt-24 lg:gap-36 lg:pb-20">
+      <div className="home-motion mt-6 flex flex-col gap-10 pb-12 sm:mt-12 sm:gap-[4.25rem] sm:pb-16 lg:mt-14 lg:gap-[5.5rem] lg:pb-20">
         <Suspense fallback={<SectionSkeleton variant="block" />}>
           <HomeSectionMotion><CategoriesSection /></HomeSectionMotion>
         </Suspense>
 
         <Suspense fallback={<SectionSkeleton />}>
-          <HomeSectionMotion><LatestSection /></HomeSectionMotion>
+          <LatestSection />
         </Suspense>
 
         <Suspense fallback={<SectionSkeleton />}>
@@ -53,7 +53,7 @@ export default function Home() {
         </Suspense>
 
         <Suspense fallback={null}>
-          <HomeSectionMotion><CustomerReviewsSection /></HomeSectionMotion>
+          <CustomerReviewsSection />
         </Suspense>
 
         <HomeSectionMotion><PromoText /></HomeSectionMotion>

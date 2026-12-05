@@ -31,7 +31,7 @@ export default function PromoText() {
         <div>
           <h2
             id="promo-heading"
-            className="max-w-[16ch] font-shabnam-bold text-3xl leading-tight text-white sm:text-4xl lg:text-5xl dark:text-shop-cream"
+            className="max-w-[19ch] font-serif text-3xl leading-tight text-white sm:text-4xl lg:text-5xl dark:text-shop-cream"
           >
             Dress your little ones beautifully, every day.
           </h2>

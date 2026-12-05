@@ -20,7 +20,7 @@ export default function Hero() {
         </div>
         <div className="mx-auto grid max-w-[1440px] md:min-h-[720px] md:grid-cols-2">
           {/* Text content */}
-          <div className="order-2 relative z-10 flex flex-col items-start justify-center self-center py-7 ps-4 pe-5 sm:py-9 sm:ps-6 sm:pe-8 md:order-1 md:ps-[clamp(1.25rem,2.5vw,2.75rem)] md:pe-0">
+          <div className="order-2 relative z-10 flex min-w-0 flex-col items-start justify-center self-center py-7 ps-4 pe-5 sm:py-9 sm:ps-6 sm:pe-8 md:order-1 md:ps-[clamp(1.25rem,2.5vw,2.75rem)]">
             <span className="mb-3 flex items-center gap-3 text-[10px] font-semibold tracking-[0.2em] text-brand-700 md:mb-5 md:tracking-[0.25em]">
               <span aria-hidden="true" className="h-px w-7 bg-current" />
               LITTLE EVERYDAY STORIES
@@ -28,7 +28,7 @@ export default function Hero() {
 
             <h1
               id="hero-heading"
-              className="[font-family:Georgia,Cambria,serif] text-[clamp(2.2rem,7.5vw,3.1rem)] leading-[1.08] font-bold tracking-[-0.035em] text-shop-brown md:text-[clamp(2.7rem,4.7vw,5rem)]"
+              className="max-w-full font-serif text-[clamp(1.85rem,7.5vw,3.1rem)] leading-[1.16] font-bold tracking-[-0.03em] text-shop-brown md:text-[clamp(2.7rem,4.7vw,5rem)]"
             >
               Little looks.
               <br />
@@ -36,7 +36,7 @@ export default function Hero() {
             </h1>
 
             <p className="mt-4 max-w-[38ch] text-sm leading-6 text-shop-brown sm:text-base md:mt-5 md:max-w-[31ch] md:leading-7">
-              Thoughtfully chosen styles for little personalities. Everyday comfort, made for growing up.
+              Thoughtfully chosen styles for little personalities. Everyday comfort for growing kids.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 md:mt-8 md:gap-6">

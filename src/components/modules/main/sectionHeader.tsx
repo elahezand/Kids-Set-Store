@@ -27,7 +27,7 @@ export default function SectionHeader({
             <PiCoatHanger className="-mb-3 size-14 sm:-mb-[15px] sm:size-[4.25rem]" />
             <span className="h-1.5 w-9 border-x-2 border-current sm:w-11" />
           </div>
-          <Heading className="rounded-sm bg-shop-heading px-3 py-1 text-center text-3xl leading-tight font-extrabold tracking-tight text-shop-brown sm:px-4 sm:text-4xl dark:bg-shop-heading-dark dark:text-shop-cream">
+          <Heading className="text-center font-serif text-3xl leading-tight font-bold tracking-tight text-shop-brown sm:text-4xl dark:text-shop-cream">
             {title}
           </Heading>
           {eyebrow && (

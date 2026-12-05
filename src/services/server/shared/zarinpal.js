@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import logger from "@/utils/logger";
 
 const VERIFY_URL = process.env.ZARINPAL_VERIFY_URL || "https://payment.zarinpal.com/pg/v4/payment/verify.json";
 const INQUIRY_URL = process.env.ZARINPAL_INQUIRY_URL || "https://payment.zarinpal.com/pg/v4/payment/inquiry.json";
@@ -7,6 +8,11 @@ const START_PAY_URL = process.env.ZARINPAL_PAYMENT_BASE_URL || "https://payment.
 
 const mockEnabled = process.env.ZARINPAL_MOCK === "true" && process.env.NODE_ENV !== "production";
 const mockAuthority = /^mock[0-9a-f]{32}$/;
+const usesSandbox =
+  !mockEnabled && URL.canParse(REQUEST_URL) && new URL(REQUEST_URL).hostname === "sandbox.zarinpal.com";
+export const sandboxMinimumRials = usesSandbox ? 1000 : 0;
+// Fixed conversion for the demo catalog. Sandbox does not collect real money.
+export const sandboxRialsPerDemoDollar = usesSandbox ? 10_000 : 0;
 
 const mockCallback = (authority) => {
   const callback = new URL(process.env.ZARINPAL_PAYMENT_CALLBACK_URL);
@@ -18,7 +24,7 @@ const mockCallback = (authority) => {
   return callback.toString();
 };
 
-const tomanToRial = (toman) => Math.round(Number(toman || 0) * 10);
+const toGatewayRials = (total) => Math.round(Number(total || 0) * (sandboxRialsPerDemoDollar || 10));
 
 const paymentUrl = (authority) =>
   mockEnabled && mockAuthority.test(authority)
@@ -36,7 +42,7 @@ const postJson = async (url, body) => {
   return { response, data };
 };
 
-export { tomanToRial, paymentUrl };
+export { toGatewayRials, paymentUrl };
 
 export const createPayment = async (amountInRial, description, mobile) => {
   if (mockEnabled) {
@@ -52,6 +58,12 @@ export const createPayment = async (amountInRial, description, mobile) => {
     description,
     metadata: mobile ? { mobile } : {},
   });
+
+  if (!response.ok || !data?.data?.authority) {
+    const rawCode = data?.errors?.code ?? data?.data?.code;
+    const code = /^-?\d+$/.test(String(rawCode)) ? Number(rawCode) : "unavailable";
+    logger.error(`ZarinPal payment initialization failed (HTTP ${response.status}, gateway code ${code})`);
+  }
 
   if (!response.ok || (data?.errors && Object.keys(data.errors).length)) {
     const error = new Error("Payment request failed");

@@ -8,17 +8,17 @@ const SLIDES = [
   {
     src: "/images/banner/banner-3-autumn-duo.webp",
     alt: "Two children wearing a floral dress and a striped tee with shorts",
-    caption: "Dressed for sunshine",
+    caption: "Sunny days",
   },
   {
     src: "/images/banner/banner-1-kids-lineup.webp",
     alt: "Four children wearing knitwear, a hoodie and jackets",
-    caption: "Small crew, cozy layers",
+    caption: "Cozy layers",
   },
   {
     src: "/images/banner/banner-2-girls-summer.webp",
     alt: "Two children wearing winter jackets, jeans and boots",
-    caption: "Big coats, little boots",
+    caption: "Little boots",
   },
 ];
 

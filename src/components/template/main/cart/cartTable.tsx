@@ -50,6 +50,7 @@ interface CartTableProps {
   addresses?: SavedAddress[];
   defaultPhone?: string;
   walletBalance?: number;
+  sandboxRialsPerDemoDollar?: number;
 }
 
 const CartTable = ({
@@ -58,6 +59,7 @@ const CartTable = ({
   addresses = [],
   defaultPhone = "",
   walletBalance = 0,
+  sandboxRialsPerDemoDollar = 0,
 }: CartTableProps) => {
   const [discount, setDiscount] = useState("");
   const attempt = useRef<{ signature: string; key: string } | null>(null);
@@ -363,6 +365,12 @@ const CartTable = ({
                 <dt>{checkoutMode ? "Amount due" : "Total"}</dt>
                 <dd>{formatPrice(payable)}</dd>
               </div>
+              {sandboxRialsPerDemoDollar > 0 && payable > 0 && (
+                <div className="flex justify-between gap-3 text-sm text-gray-600 dark:text-gray-300">
+                  <dt>Sandbox payment amount</dt>
+                  <dd>{Math.round(payable * sandboxRialsPerDemoDollar).toLocaleString("en-US")} IRR</dd>
+                </div>
+              )}
             </dl>
             {cart?.coupon ? (
               <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-shop-surface px-3 py-2 text-sm dark:bg-ink-800">

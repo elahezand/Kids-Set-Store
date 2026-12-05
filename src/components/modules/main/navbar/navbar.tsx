@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LuSearch } from "react-icons/lu";
+import { LuSearch, LuUserRound } from "react-icons/lu";
 import CartCount from "@/components/modules/main/navbar/cartCount";
 import DesktopMenu from "@/components/modules/main/navbar/desktopMenu";
 import FavoritesCount from "@/components/modules/main/navbar/favoritesCount";
@@ -52,6 +52,13 @@ export default async function Navbar() {
         <div className="flex items-center gap-1 text-xl lg:hidden">
           {search}
           <CartCount isLoggedIn={isLoggedIn} />
+          <Link
+            href={username ? ROUTES.dashboard.home : ROUTES.login}
+            aria-label={username ? "My account" : "Sign up or log in"}
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-100 text-shop-brown hover:bg-brand-200 dark:bg-ink-800 dark:text-shop-cream dark:hover:bg-ink-700"
+          >
+            <LuUserRound className="size-5" aria-hidden="true" />
+          </Link>
           <MobileMenu tree={tree} username={username} favoriteCount={favoriteCount} />
         </div>
       </div>

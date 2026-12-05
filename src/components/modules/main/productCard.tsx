@@ -137,7 +137,7 @@ export default function ProductCard({
           <Link
             href={href}
             aria-label={`Choose options for ${name}`}
-            className={`${ACTION} bg-brand-100 text-shop-brown hover:bg-brand-200 dark:bg-ink-800 dark:text-shop-cream dark:hover:bg-ink-700`}
+            className={`${ACTION} border border-brand-300 bg-transparent text-shop-brown hover:border-brand-700 dark:border-brand-700 dark:text-shop-cream dark:hover:border-shop-cream`}
           >
             Choose options <LuArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>

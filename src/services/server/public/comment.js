@@ -84,15 +84,13 @@ const countByProduct = async (product) => {
   });
 };
 
-const getLatestVerifiedReviews = () =>
+const getLatestHomeReviews = () =>
   Comment.aggregate([
     {
       $match: {
         parentId: null,
         status: "approved",
         deletedAt: null,
-        verifiedPurchase: true,
-        rating: { $gte: 1, $lte: 5 },
       },
     },
     { $sort: { _id: -1 } },
@@ -107,13 +105,13 @@ const getLatestVerifiedReviews = () =>
     },
     { $unwind: "$product" },
     { $limit: 3 },
-    { $project: { body: 1, rating: 1, product: 1 } },
+    { $project: { body: 1, rating: 1, product: 1, verifiedPurchase: 1 } },
   ]);
 
 const commentService = {
   getByProduct,
   countByProduct,
-  getLatestVerifiedReviews,
+  getLatestHomeReviews,
 };
 
 export default commentService;

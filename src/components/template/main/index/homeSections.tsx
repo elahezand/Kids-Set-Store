@@ -1,7 +1,9 @@
 import ArticlesSlider from "@/components/template/main/index/articlesSlider";
+import { cache } from "react";
 import Categories from "@/components/template/main/index/categories";
 import CustomerReviews, { type CustomerReview } from "@/components/template/main/index/customerReviews";
 import Latest from "@/components/template/main/index/latest";
+import HomeSectionMotion from "@/components/template/main/index/homeSectionMotion";
 import ProductSlider from "@/components/template/main/index/productSlider";
 import Promote from "@/components/template/main/index/promote/promote";
 import connectToDB from "@/configs/db";
@@ -15,6 +17,7 @@ import { toProductCards } from "@/utils/productView";
 import type { ArticleSummary, CategoryNode, ProductDoc, PublicStats } from "@/types";
 
 const HOME_LIMIT = 15;
+const BEST_SELLER_LIMIT = 6;
 
 async function load<T>(label: string, query: () => Promise<unknown>, fallback: T): Promise<T> {
   try {
@@ -26,17 +29,22 @@ async function load<T>(label: string, query: () => Promise<unknown>, fallback: T
   }
 }
 
+const loadBestSellers = cache(() =>
+  load<ProductDoc[]>("best sellers", () => productService.getBestSellingProducts(BEST_SELLER_LIMIT), [])
+);
+
 export async function LatestSection() {
-  const products = await load<ProductDoc[]>("latest", () => productService.getLatestProducts(HOME_LIMIT), []);
-  return <Latest products={toProductCards(products)} />;
+  const [products, bestSellers] = await Promise.all([
+    load<ProductDoc[]>("latest", () => productService.getLatestProducts(HOME_LIMIT + BEST_SELLER_LIMIT), []),
+    loadBestSellers(),
+  ]);
+  const bestSellerIds = new Set(bestSellers.map(({ _id }) => String(_id)));
+  const latest = products.filter(({ _id }) => !bestSellerIds.has(String(_id))).slice(0, HOME_LIMIT);
+  return latest.length ? <HomeSectionMotion><Latest products={toProductCards(latest)} /></HomeSectionMotion> : null;
 }
 
 export async function BestSellersSection() {
-  const products = await load<ProductDoc[]>(
-    "best sellers",
-    () => productService.getBestSellingProducts(HOME_LIMIT),
-    []
-  );
+  const products = await loadBestSellers();
   if (!products.length) return null;
 
   return (
@@ -57,10 +65,11 @@ export async function CategoriesSection() {
 export async function CustomerReviewsSection() {
   const reviews = await load<CustomerReview[] | null>(
     "customer reviews",
-    () => commentService.getLatestVerifiedReviews(),
+    () => commentService.getLatestHomeReviews(),
     null
   );
-  return <CustomerReviews reviews={reviews ? toPlain(reviews) : []} unavailable={reviews === null} />;
+  if (!reviews?.length) return null;
+  return <HomeSectionMotion><CustomerReviews reviews={toPlain(reviews)} /></HomeSectionMotion>;
 }
 
 export async function ArticlesSection() {

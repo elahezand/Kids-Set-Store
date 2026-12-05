@@ -11,7 +11,7 @@
   text-align: center;
   text-wrap: balance;
   font-family: "Segoe Script", "Bradley Hand", cursive;
-  font-size: clamp(0.65rem, 1.9vw, 0.9rem);
+  font-size: clamp(0.625rem, 1.7vw, 0.85rem);
   font-weight: 600;
   line-height: 1.2;
   pointer-events: none;
@@ -36,7 +36,7 @@
     top: 43%;
     right: 10.8%;
     width: 6.6%;
-    font-size: clamp(0.7rem, 1.25vw, 1.4rem);
+    font-size: clamp(0.625rem, 1vw, 1.2rem);
   }
 }
 

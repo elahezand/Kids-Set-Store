@@ -14,7 +14,7 @@ import { round2 } from "@/utils/pricing";
 import { notifyUser, NOTIFY_LINKS } from "@/utils/notify";
 import logger from "@/utils/logger";
 
-import { createPayment, paymentUrl as payUrl, tomanToRial as toRial } from "@/services/server/shared/zarinpal";
+import { createPayment, paymentUrl as payUrl, sandboxMinimumRials, toGatewayRials } from "@/services/server/shared/zarinpal";
 
 import {
   buildOrderIdSearchExpr,
@@ -147,6 +147,10 @@ const checkout = async (userId, shippingAddress, paymentMethod, idempotencyKey =
       const pricing = { ...totals.pricing, walletUsed, total: round2(totals.pricing.total - walletUsed) };
       const paid = pricing.total === 0;
       const online = !paid && paymentMethod !== "cash";
+      const amountRials = online ? toGatewayRials(pricing.total) : null;
+      if (amountRials !== null && amountRials < sandboxMinimumRials) {
+        throw new AppError(422, "Sandbox payments require at least 1,000 rials (100 tomans) after discounts and wallet credit.");
+      }
       const created = new Date();
       const converted = await Cart.updateOne(
         { ...owner, lockedUntil: { $eq: lockedUntil, $gt: created } },
@@ -195,7 +199,7 @@ const checkout = async (userId, shippingAddress, paymentMethod, idempotencyKey =
         payment: { paidAt: paid ? created : null },
         finalizedAt: online ? null : created,
         paymentDeadline: online ? new Date(created.getTime() + PAYMENT_WINDOW_MS) : null,
-        amountRials: online ? toRial(pricing.total) : null,
+        amountRials,
         status: online ? "created" : "processing",
         statusHistory: [
           { status: "created", by: "user", at: created },

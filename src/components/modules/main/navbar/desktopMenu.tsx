@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IoIosArrowDown } from "react-icons/io";
+import { LuUserRound } from "react-icons/lu";
 import { ACCOUNT_LINKS, INFO_LINKS, type MenuLink } from "@/components/modules/main/navbar/menuLinks";
 import { ROUTES } from "@/utils/constants";
 import type { CategoryNode } from "@/types";
@@ -33,8 +34,15 @@ function SmallDropdown({
   return (
     <li className="group relative">
       {href ? (
-        <Link href={href} className={topLinkClass}>
-          {label}
+        <Link
+          href={href}
+          aria-label={`My account, ${label}`}
+          className="flex min-h-11 items-center gap-2 rounded-full bg-brand-100 px-2.5 pe-3 text-sm font-semibold text-shop-brown hover:bg-brand-200 dark:bg-ink-800 dark:text-shop-cream dark:hover:bg-ink-700"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-800 text-white dark:bg-shop-cream dark:text-shop-brown">
+            <LuUserRound className="size-4" aria-hidden="true" />
+          </span>
+          <span className="max-w-24 truncate xl:max-w-36">{label}</span>
           <Arrow />
         </Link>
       ) : (

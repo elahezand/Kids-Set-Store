@@ -1,4 +1,5 @@
 import SectionHeader from "@/components/modules/main/sectionHeader";
+import HomeSectionMotion from "@/components/template/main/index/homeSectionMotion";
 import Image from "next/image";
 import Link from "next/link";
 import { LuMail, LuPhone } from "react-icons/lu";
@@ -72,7 +73,7 @@ export default async function RulesPage() {
   const info = (await infoService.getSiteInfo()) as SiteInfo | null;
 
   return (
-    <div className="page-container text-text dark:text-gray-100">
+    <HomeSectionMotion className="page-container text-text dark:text-gray-100">
       <Breadcrumb route="rules" title="Terms & Rules" />
 
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[40%_1fr] md:gap-12">
@@ -86,7 +87,7 @@ export default async function RulesPage() {
           />
         </div>
 
-        <div data-aos="fade-up" className="storefront-surface">
+        <div className="storefront-surface">
           <SectionHeader as="h1" eyebrow="Terms & Rules" title="Shopping at Set Kids" />
           <p className="leading-8 text-gray-700 dark:text-gray-300">
             These rules explain how ordering, payment, delivery and returns work in our store. By placing an order you
@@ -95,7 +96,7 @@ export default async function RulesPage() {
 
           <ol className="mt-8 space-y-8">
             {RULES.map((rule, index) => (
-              <li id={rule.id} key={rule.id} className="scroll-mt-24">
+              <li id={rule.id} key={rule.id} data-home-item className="scroll-mt-24">
                 <h2 className="flex items-center gap-3 text-lg font-bold sm:text-xl">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                     {index + 1}
@@ -116,7 +117,7 @@ export default async function RulesPage() {
             ))}
           </ol>
 
-          <section id="size-guide" className="mt-10 scroll-mt-24">
+          <section id="size-guide" data-home-item className="mt-10 scroll-mt-24">
             <h2 className="text-lg font-bold sm:text-xl">Size guide</h2>
             <Link
               href={ROUTES.sizeGuide}
@@ -126,7 +127,7 @@ export default async function RulesPage() {
             </Link>
           </section>
 
-          <section className="mt-10 bg-brand-50 p-6 dark:bg-ink-950">
+          <section data-home-item className="mt-10 bg-brand-50 p-6 dark:bg-ink-950">
             <h2 className="font-bold">Questions?</h2>
             <p className="mt-1 text-sm leading-7 text-gray-700 dark:text-gray-400">
               We answer during business hours. Write to us from the{" "}
@@ -161,6 +162,6 @@ export default async function RulesPage() {
           </section>
         </div>
       </div>
-    </div>
+    </HomeSectionMotion>
   );
 }
