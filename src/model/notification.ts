@@ -1,0 +1,52 @@
+import mongoose from "mongoose";
+const notificationSchema = new mongoose.Schema(
+  {
+    msg: {
+      type: String,
+      required: true,
+    },
+    user: {
+      type: mongoose.Types.ObjectId,
+      ref: "User",
+      required: false,
+    },
+    see: {
+      type: Number,
+      default: 0,
+    },
+
+    type: {
+      type: String,
+      enum: [
+        "manual",
+        "order_status",
+        "product_approved",
+        "product_rejected",
+        "cod_overdue",
+        "cod_received",
+        "order_shipped",
+        "delivery_update",
+      ],
+      default: "manual",
+    },
+    link: {
+      type: String,
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
+    toObject: { virtuals: true },
+    toJSON: {
+      virtuals: true,
+      transform(_doc, ret) {
+        const { _id, __v, ...fields } = ret;
+        return { ...fields, id: _id.toString() };
+      },
+    },
+  }
+);
+
+const Notification = mongoose.models.Notification || mongoose.model("Notification", notificationSchema);
+
+export default Notification;
