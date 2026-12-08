@@ -42,7 +42,7 @@ export interface ProductView {
 export type ProductCardData = Pick<
   ProductView,
   "_id" | "name" | "img" | "price" | "originalPrice" | "score" | "variantsCount" | "defaultVariantId" | "inStock"
-> & { hoverImg: string | null; priceVaries?: boolean; discount?: { percent: number; varies: boolean } };
+> & { hoverImg: string | null; availableSizes?: string[]; priceVaries?: boolean; discount?: { percent: number; varies: boolean } };
 
 export interface ProductDoc {
   _id: unknown;

@@ -206,6 +206,7 @@ const Details = ({ product, commentsCount, selection, isFavorited, initialQuanti
             productId={product._id}
             variantId={selected?._id ?? null}
             maxQty={selected?.stock}
+            unitPrice={price}
             initialQuantity={initialQuantity}
             disabled={!inStock}
           />

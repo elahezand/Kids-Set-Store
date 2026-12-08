@@ -19,6 +19,7 @@ export default function ProductCard({
   name,
   img,
   hoverImg = null,
+  availableSizes = [],
   price,
   originalPrice,
   score = 0,
@@ -126,6 +127,13 @@ export default function ProductCard({
             )}
           </div>
         </div>
+
+        {availableSizes.length > 0 && (
+          <p className="text-xs leading-relaxed text-gray-700 dark:text-gray-300">
+            <span className="font-semibold">Sizes:</span> {availableSizes.slice(0, 3).join(" · ")}
+            {availableSizes.length > 3 && ` · +${availableSizes.length - 3}`}
+          </p>
+        )}
 
         {!inStock ? (
           <p className={`${ACTION} bg-gray-100 text-gray-700 dark:bg-ink-800 dark:text-gray-300`}>Sold out</p>

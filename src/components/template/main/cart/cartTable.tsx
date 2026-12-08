@@ -407,14 +407,19 @@ const CartTable = ({
               </form>
             )}
             {checkoutMode ? (
-              <button
-                form="checkout-details"
-                type="submit"
-                className="btn btn-primary btn-lg mt-4 w-full"
-                disabled={busy}
-              >
-                {checkout.isPending ? "Placing order…" : payable > 0 ? "Continue to payment" : "Place order"}
-              </button>
+              <div className="mobile-purchase-bar md:static md:mt-4 md:block md:border-0 md:bg-transparent md:p-0 md:shadow-none dark:md:bg-transparent">
+                <span className="shrink-0 text-sm font-semibold md:hidden">
+                  <span className="sr-only">Amount due </span>{formatPrice(payable)}
+                </span>
+                <button
+                  form="checkout-details"
+                  type="submit"
+                  className="btn btn-primary btn-lg min-w-0 flex-1 whitespace-normal md:w-full"
+                  disabled={busy}
+                >
+                  {checkout.isPending ? "Placing order…" : payable > 0 ? "Continue to payment" : "Place order"}
+                </button>
+              </div>
             ) : (
               <Link href="/checkout" className="btn btn-primary btn-lg mt-4 w-full">
                 Go to checkout <LuArrowRight aria-hidden="true" size={18} />

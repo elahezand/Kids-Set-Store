@@ -1,11 +1,11 @@
 .mirrorCaption {
   position: absolute;
   z-index: 1;
-  top: calc(var(--hero-photo-height) * 0.43);
-  right: max(10.8%, calc(var(--hero-photo-height) * 0.216));
-  width: max(6.6%, calc(var(--hero-photo-height) * 0.132));
+  top: calc(var(--hero-photo-height) * 0.3);
+  right: max(10.3%, calc(var(--hero-photo-height) * 0.206));
+  width: max(5.8%, calc(var(--hero-photo-height) * 0.116));
   overflow: hidden;
-  translate: 50% -50%;
+  translate: calc(50% - 0.25rem) -50%;
   rotate: -2deg;
   color: #744632;
   text-align: center;
@@ -33,9 +33,10 @@
 
 @media (min-width: 48rem) {
   .mirrorCaption {
-    top: 43%;
-    right: 10.8%;
-    width: 6.6%;
+    top: 30%;
+    right: 10.3%;
+    width: 5.8%;
+    translate: calc(50% - 0.5rem) -50%;
     font-size: clamp(0.625rem, 1vw, 1.2rem);
   }
 }

@@ -1,12 +1,13 @@
 .rack {
   --rack-gap: 0.35rem;
-  --rack-wood: #967055;
+  --rack-wood: #8a6249;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--rack-gap);
   row-gap: 1.25rem;
   padding-inline: 0.85rem;
-  padding-bottom: 0.75rem;
+  padding-block: 1.5rem 1rem;
+  background-color: #ebdccb;
 }
 
 .hangingCard {
@@ -14,6 +15,10 @@
   position: relative;
   min-width: 0;
   padding-top: 1.35rem;
+}
+
+.hangingCard:is([data-category="baby"], [data-category="babies"]) {
+  --fabric: #b98563;
 }
 
 .hangingCard:is([data-category="kids"], [data-category="children"]) {
@@ -230,6 +235,7 @@
 
 :global(.dark) .rack {
   --rack-wood: #c49370;
+  background-color: #33261f;
 }
 
 :global(.dark) .hangingCard .garment {

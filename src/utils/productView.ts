@@ -104,6 +104,9 @@ export const toProductCard = (product: ProductDoc | null | undefined): ProductCa
     name,
     img,
     hoverImg: images[1] ?? null,
+    availableSizes: [...new Set(
+      available.map(({ attributes }) => attributes.size?.trim()).filter((size): size is string => Boolean(size))
+    )],
     price,
     originalPrice,
     score,
