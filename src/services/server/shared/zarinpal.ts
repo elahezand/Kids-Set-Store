@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import { randomUUID } from "node:crypto";
 import logger from "@/utils/logger";
 
@@ -15,8 +14,10 @@ export const sandboxMinimumRials = usesSandbox ? 1000 : 0;
 // Fixed conversion for the demo catalog. Sandbox does not collect real money.
 export const sandboxRialsPerDemoDollar = usesSandbox ? 10_000 : 0;
 
-const mockCallback = (authority) => {
-  const callback = new URL(process.env.ZARINPAL_PAYMENT_CALLBACK_URL);
+const mockCallback = (authority: string) => {
+  const configuredCallback = process.env.ZARINPAL_PAYMENT_CALLBACK_URL;
+  if (!configuredCallback) throw new Error("Missing mock payment callback");
+  const callback = new URL(configuredCallback);
   if (!["localhost", "127.0.0.1", "[::1]"].includes(callback.hostname)) {
     throw new Error("Mock payment requires a loopback callback");
   }
@@ -25,14 +26,14 @@ const mockCallback = (authority) => {
   return callback.toString();
 };
 
-const toGatewayRials = (total) => Math.round(Number(total || 0) * (sandboxRialsPerDemoDollar || 10));
+const toGatewayRials = (total: unknown) => Math.round(Number(total || 0) * (sandboxRialsPerDemoDollar || 10));
 
-const paymentUrl = (authority) =>
+const paymentUrl = (authority: string) =>
   mockEnabled && mockAuthority.test(authority)
     ? mockCallback(authority)
     : START_PAY_URL.replace(/\/?$/, "/") + authority;
 
-const postJson = async (url, body) => {
+const postJson = async (url: string, body: Record<string, unknown>) => {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -45,7 +46,7 @@ const postJson = async (url, body) => {
 
 export { toGatewayRials, paymentUrl };
 
-export const createPayment = async (amountInRial, description, mobile) => {
+export const createPayment = async (amountInRial: number, description: string, mobile?: string | null) => {
   if (mockEnabled) {
     const authority = "mock" + randomUUID().replaceAll("-", "");
     mockCallback(authority);
@@ -74,25 +75,25 @@ export const createPayment = async (amountInRial, description, mobile) => {
   }
 
   if (!response.ok || (data?.errors && Object.keys(data.errors).length)) {
-    const error = new Error("Payment request failed");
-    error.rejected = response.status < 500 && Boolean(Object.keys(data?.errors ?? {}).length);
-    throw error;
+    throw Object.assign(new Error("Payment request failed"), {
+      rejected: response.status < 500 && Boolean(Object.keys(data?.errors ?? {}).length),
+    });
   }
 
   return data;
 };
 
-export const inquirePayment = async (authority) => {
+export const inquirePayment = async (authority: string) => {
   const { response, data } = await postJson(INQUIRY_URL, { merchant_id: process.env.ZARINPAL_MERCHANT_ID, authority });
   if (!response.ok) throw new Error("Payment inquiry failed");
   return data.data;
 };
 
-export const verifyPayment = async (authority, amountInRial) => {
+export const verifyPayment = async (authority: string, amountInRial: number) => {
   if (mockAuthority.test(authority)) {
     return mockEnabled
-      ? { success: true, refId: authority }
-      : { success: false, message: "Mock payment is disabled" };
+      ? { success: true as const, refId: authority }
+      : { success: false as const, message: "Mock payment is disabled" };
   }
 
   let result;

@@ -1,9 +1,11 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import mongoose from "mongoose";
+import type { z } from "zod";
+import type { createCouponSchema, updateCouponSchema } from "@/validators/coupon";
 import Coupon from "@/model/coupon";
-import { paginateList } from "@/utils/listQuery";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
 
-const getCoupons = async (query = {}) => {
-  const filters = {};
+const getCoupons = async (query: ListQuery = {}) => {
+  const filters: Record<string, unknown> = {};
 
   if (query.isActive !== undefined && query.isActive !== "all") {
     filters.isActive = query.isActive === "true";
@@ -22,7 +24,7 @@ const getCoupons = async (query = {}) => {
   );
 };
 
-const getCouponById = async (id) => {
+const getCouponById = async (id: string) => {
   const coupon = await Coupon.findById(id);
 
   if (!coupon) {
@@ -39,7 +41,7 @@ const getCouponById = async (id) => {
   };
 };
 
-const createCoupon = async (data) => {
+const createCoupon = async (data: z.output<typeof createCouponSchema>) => {
   const code = String(data.code).trim().toUpperCase();
 
   const existing = await Coupon.findOne({ code });
@@ -63,7 +65,7 @@ const createCoupon = async (data) => {
       data: coupon,
     };
   } catch (err) {
-    if (err?.code === 11000) {
+    if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
       return {
         success: false as const,
         status: 409,
@@ -75,7 +77,7 @@ const createCoupon = async (data) => {
   }
 };
 
-const updateCoupon = async (id, data) => {
+const updateCoupon = async (id: string, data: z.output<typeof updateCouponSchema>) => {
   const current = await Coupon.findById(id).select("startsAt expiresAt usedCount").lean();
 
   if (!current) {
@@ -125,7 +127,7 @@ const updateCoupon = async (id, data) => {
       data: coupon,
     };
   } catch (err) {
-    if (err?.code === 11000) {
+    if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
       return {
         success: false as const,
         status: 409,
@@ -137,7 +139,7 @@ const updateCoupon = async (id, data) => {
   }
 };
 
-const deleteCoupon = async (id) => {
+const deleteCoupon = async (id: string) => {
   const coupon = await Coupon.findByIdAndDelete(id);
 
   if (!coupon) {
@@ -154,11 +156,3 @@ const deleteCoupon = async (id) => {
 };
 
 export { getCoupons, getCouponById, createCoupon, updateCoupon, deleteCoupon };
-
-export default {
-  getCoupons,
-  getCouponById,
-  createCoupon,
-  updateCoupon,
-  deleteCoupon,
-};

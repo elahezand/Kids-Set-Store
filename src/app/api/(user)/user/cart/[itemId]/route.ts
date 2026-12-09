@@ -1,6 +1,5 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
-import cartService from "@/services/server/user/cart";
+import * as cartService from "@/services/server/user/cart";
 import { authUser } from "@/utils/auth/authGuard";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
@@ -45,7 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ it
     }
 
     const result = await cartService.setQuantity(user._id, itemId, quantity);
-    if (!result.success) return jsonError(result.message, result.status, result.details);
+    if (!result.success) return jsonError(result.message, result.status, "details" in result ? result.details : undefined);
     return respond({ success: true, data: result.data });
   } catch (error) {
     return handleRouteError(error);

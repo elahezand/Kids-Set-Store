@@ -1,8 +1,8 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
 import Order from "@/model/order";
 import { countByDay } from "@/services/server/shared/stats";
 
-const getUserStatsTimeseries = async (userId, days = 14) => {
+const getUserStatsTimeseries = async (userId: string | Types.ObjectId, days: string | number = 14) => {
   const rangeDays = Math.min(Math.max(Number(days) || 14, 7), 90);
 
   const orders = await countByDay(Order, rangeDays, { user: userId });
@@ -15,7 +15,3 @@ const getUserStatsTimeseries = async (userId, days = 14) => {
 };
 
 export { getUserStatsTimeseries };
-
-export default {
-  getUserStatsTimeseries,
-};

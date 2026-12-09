@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import orderService from "@/services/server/public/order";
+import * as orderService from "@/services/server/public/order";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
 export async function POST(request: Request) {

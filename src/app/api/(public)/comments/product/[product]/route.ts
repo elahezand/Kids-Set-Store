@@ -1,6 +1,5 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
-import commentService from "@/services/server/public/comment";
+import * as commentService from "@/services/server/public/comment";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
 export async function GET(request: Request, { params }: { params: Promise<{ product: string }> }) {
@@ -19,7 +18,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ prod
     }
 
     return respond({
-      success: true,
       ...result,
     });
   } catch (error) {

@@ -1,8 +1,10 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
+import type { z } from "zod";
+import type { moderateCommentSchema } from "@/validators/comment";
 import Comment from "@/model/comment";
-import { paginateList } from "@/utils/listQuery";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
 
-const getAdmin = async (query = {}) => {
+const getAdmin = async (query: ListQuery = {}) => {
   const filters =
     query.replied === "true"
       ? { _id: { $in: await Comment.distinct("parentId", { parentId: { $ne: null }, status: { $ne: "deleted" } }) } }
@@ -41,7 +43,7 @@ const getAdmin = async (query = {}) => {
   };
 };
 
-const replyToComment = async (adminId, parentId, body) => {
+const replyToComment = async (adminId: string | Types.ObjectId, parentId: string, body: string) => {
   const parent = await Comment.findById(parentId);
 
   if (!parent || parent.deletedAt) {
@@ -105,8 +107,8 @@ const replyToComment = async (adminId, parentId, body) => {
   };
 };
 
-const moderate = async (id, adminId, data) => {
-  const update = {
+const moderate = async (id: string, adminId: string | Types.ObjectId, data: z.output<typeof moderateCommentSchema> & { rejectReason?: string }) => {
+  const update: Record<string, unknown> = {
     status: data.status,
     "moderation.moderatedBy": adminId,
     "moderation.moderatedAt": new Date(),
@@ -138,7 +140,7 @@ const moderate = async (id, adminId, data) => {
   };
 };
 
-const adminDelete = async (id, adminId, reason) => {
+const adminDelete = async (id: string, adminId: string | Types.ObjectId, reason?: string) => {
   const now = new Date();
 
   const comment = await Comment.findOneAndUpdate(
@@ -175,10 +177,3 @@ const adminDelete = async (id, adminId, reason) => {
 };
 
 export { getAdmin, replyToComment, moderate, adminDelete };
-
-export default {
-  getAdmin,
-  replyToComment,
-  moderate,
-  adminDelete,
-};

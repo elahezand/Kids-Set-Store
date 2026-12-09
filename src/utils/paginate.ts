@@ -118,5 +118,3 @@ const paginate = async <Row>(
 };
 
 export { paginate };
-
-export default paginate;

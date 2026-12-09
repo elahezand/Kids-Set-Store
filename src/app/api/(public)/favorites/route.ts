@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import favoriteService from "@/services/server/public/favorite";
+import * as favoriteService from "@/services/server/public/favorite";
 import { handleRouteError, respond } from "@/utils/apiResponse";
 
 export async function GET(request: Request) {

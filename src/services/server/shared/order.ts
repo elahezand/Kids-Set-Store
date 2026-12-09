@@ -1,24 +1,25 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import { Types } from "mongoose";
-import Order from "@/model/order";
+import type { ClientSession } from "mongoose";
+import type { EntityId } from "@/utils/helper";
+import Order, { type OrderDocument } from "@/model/order";
 import User from "@/model/user";
 import WalletTransaction from "@/model/walletTransaction";
 import Product from "@/model/product";
 import Coupon from "@/model/coupon";
 import { refundToWallet } from "@/services/server/shared/wallet";
-import { escapeRegex } from "@/utils/helper";
+import { escapeRegex } from "@/utils/productFilters";
 import AppError from "@/utils/AppError";
 import logger from "@/utils/logger";
 import { round2, formatMoney } from "@/utils/pricing";
 import { notifyUser, NOTIFY_LINKS } from "@/utils/notify";
-const claimItem = (orderId, itemId, from, session) =>
+const claimItem = (orderId: EntityId, itemId: EntityId, from: boolean, session?: ClientSession) =>
   Order.updateOne(
     { _id: orderId, items: { $elemMatch: { _id: itemId, stockReserved: from ? true : { $ne: true } } } },
     { $set: { "items.$.stockReserved": !from } },
     { session }
   );
 
-const releaseStock = async (order, session) => {
+const releaseStock = async (order: OrderDocument, session?: ClientSession) => {
   for (const item of order.items) {
     if (!item.stockReserved) continue;
 
@@ -38,7 +39,7 @@ const releaseStock = async (order, session) => {
   }
 };
 
-const reserveStock = async (order, session) => {
+const reserveStock = async (order: OrderDocument, session?: ClientSession) => {
   for (const item of order.items) {
     if (item.stockReserved) continue;
 
@@ -71,7 +72,7 @@ const reserveStock = async (order, session) => {
   return null;
 };
 
-const finalizeOrder = async (order) => {
+const finalizeOrder = async (order: OrderDocument) => {
   if (order.coupon?.couponId && !order.couponCounted) {
     const claim = await Order.updateOne(
       { _id: order._id, couponCounted: { $ne: true } },
@@ -119,7 +120,7 @@ const finalizeOrder = async (order) => {
   await order.save();
 };
 
-const revertOrder = async (order) => {
+const revertOrder = async (order: OrderDocument) => {
   if (order.revertedAt) return;
 
   const claim = await Order.updateOne({ _id: order._id, revertedAt: null }, { $set: { revertedAt: new Date() } });
@@ -164,7 +165,7 @@ const revertOrder = async (order) => {
   );
 };
 
-export async function cancelOrderTransaction(id, { user, actor, reason, itemId } = {}) {
+export async function cancelOrderTransaction(id: EntityId, { user, actor, reason, itemId }: { user?: EntityId; actor?: "user" | "admin" | "system"; reason?: string; itemId?: EntityId } = {}) {
   const result = await Order.db.transaction(async (session) => {
     const order = await Order.findOne({ _id: id, ...(user ? { user } : {}) }).session(session);
     if (!order) throw new AppError(404, "Order not found");
@@ -173,7 +174,7 @@ export async function cancelOrderTransaction(id, { user, actor, reason, itemId }
       throw new AppError(409, "This order cannot be cancelled after shipping");
     }
     if (itemId) {
-      const active = order.items.filter((item) => !item.isCanceled);
+      const active = (order.items as OrderDocument["items"]).filter((item) => !item.isCanceled);
       if (!active.some((item) => String(item._id) === String(itemId))) throw new AppError(404, "Order item not found");
       if (active.length !== 1) throw new AppError(409, "Partial cancellation is unavailable for online orders");
       active[0].isCanceled = true;
@@ -228,7 +229,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const AUTO_COMPLETE_DAYS = Number(process.env.ORDER_AUTO_COMPLETE_DAYS || 7);
 const AFTER_ETA_DAYS = Number(process.env.ORDER_AUTO_COMPLETE_AFTER_ETA_DAYS || 3);
 
-const completeDeliveredOrder = async (order, { auto = false, buyer = false } = {}) => {
+const completeDeliveredOrder = async (order: OrderDocument, { auto = false, buyer = false } = {}) => {
   const now = new Date();
   const updated = await Order.findOneAndUpdate(
     {
@@ -261,13 +262,13 @@ const pastDueQuery = (now = Date.now()) => ({
   ],
 });
 
-const pastDueAt = (order) => {
+const pastDueAt = (order: Pick<OrderDocument, "expectedDeliveryAt" | "shippedAt">) => {
   if (order.expectedDeliveryAt) return new Date(new Date(order.expectedDeliveryAt).getTime() + AFTER_ETA_DAYS * DAY_MS);
   if (order.shippedAt) return new Date(new Date(order.shippedAt).getTime() + AUTO_COMPLETE_DAYS * DAY_MS);
   return null;
 };
 
-const isPastDue = (order, now = Date.now()) => {
+const isPastDue = (order: Parameters<typeof pastDueAt>[0], now = Date.now()) => {
   const due = pastDueAt(order);
   return Boolean(due && due.getTime() <= now);
 };
@@ -288,28 +289,28 @@ const autoCompleteShippedOrders = async () => {
       completed++;
       logger.info(`[order ${order._id}] auto-completed (buyer did not confirm delivery)`);
     } catch (err) {
-      logger.error(`[order ${order._id}] auto-complete failed: ${err?.message || err}`);
+      logger.error(`[order ${order._id}] auto-complete failed: ${(err instanceof Error ? err.message : String(err)) || err}`);
     }
   }
 
   return completed;
 };
 
-const markOrderShipped = (order, trackingCode, estimatedDeliveryAt = null) => {
+const markOrderShipped = (order: OrderDocument, trackingCode: string, estimatedDeliveryAt: Date | null = null) => {
   order.trackingCode = trackingCode;
   order.shippedAt = new Date();
   order.expectedDeliveryAt = estimatedDeliveryAt || null;
   order.status = "shipped";
 };
 
-const setOrderDeliveryEstimate = (order, estimatedDeliveryAt) => {
+const setOrderDeliveryEstimate = (order: OrderDocument, estimatedDeliveryAt: Date | null) => {
   if (order.status !== "shipped") {
     throw new AppError(400, "Only a shipped order can get a new delivery time");
   }
   order.expectedDeliveryAt = estimatedDeliveryAt;
 };
 
-const buildOrderIdSearchExpr = (q) => {
+const buildOrderIdSearchExpr = (q: unknown) => {
   if (!q || !String(q).trim()) return null;
   return {
     $regexMatch: {
@@ -321,21 +322,6 @@ const buildOrderIdSearchExpr = (q) => {
 };
 
 export {
-  pastDueQuery,
-  pastDueAt,
-  isPastDue,
-  completeDeliveredOrder,
-  autoCompleteShippedOrders,
-  revertOrder,
-  buildOrderIdSearchExpr,
-  finalizeOrder,
-  reserveStock,
-  releaseStock,
-  markOrderShipped,
-  setOrderDeliveryEstimate,
-};
-
-export default {
   pastDueQuery,
   pastDueAt,
   isPastDue,

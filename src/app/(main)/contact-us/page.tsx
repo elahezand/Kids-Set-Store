@@ -5,7 +5,7 @@ import { LuMail, LuMapPin, LuPhone } from "react-icons/lu";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import ContactForm from "@/components/template/main/contact-us/contactForm";
 import Map from "@/components/template/main/contact-us/map";
-import infoService from "@/services/server/public/info";
+import * as infoService from "@/services/server/public/info";
 import type { Metadata } from "next";
 import type { IconType } from "react-icons";
 import type { SiteInfo } from "@/types";

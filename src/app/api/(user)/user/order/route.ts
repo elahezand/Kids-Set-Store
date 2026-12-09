@@ -1,6 +1,5 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
-import orderService from "@/services/server/user/order";
+import * as orderService from "@/services/server/user/order";
 import { authUser } from "@/utils/auth/authGuard";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 import { checkout } from "@/services/server/user/checkoutRoute";
@@ -29,6 +28,6 @@ export async function GET(request: Request) {
   }
 }
 
-export function POST(request) {
+export function POST(request: Request) {
   return checkout(request, false);
 }

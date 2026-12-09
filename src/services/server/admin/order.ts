@@ -1,5 +1,6 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
-import Order from "@/model/order";
+import type { z } from "zod";
+import type { updateAdminOrderSchema } from "@/validators/order";
+import Order, { type OrderDocument } from "@/model/order";
 import { runOrderSweeps } from "@/services/server/shared/orderSweeper";
 
 import {
@@ -15,11 +16,13 @@ import {
 
 import { notifyOrderShipped, notifyDeliveryUpdated } from "@/services/server/shared/deliveryNotice";
 
-import { paginateList, buildListQuery, listLimit } from "@/utils/listQuery";
+import { paginateList, buildListQuery, listLimit, type ListQuery } from "@/utils/listQuery";
 
-const ADMIN_UPDATABLE_FIELDS = ["paymentStatus", "status", "isDelivered", "deliveredAt"];
+type OrderUpdate = z.output<typeof updateAdminOrderSchema>;
 
-const ALLOWED_STATUS_MOVES = {
+const ADMIN_UPDATABLE_FIELDS = ["paymentStatus", "status", "isDelivered", "deliveredAt"] as const;
+
+const ALLOWED_STATUS_MOVES: Record<string, string[]> = {
   created: ["cancelled"],
   processing: ["cancelled"],
   shipped: ["completed"],
@@ -27,17 +30,17 @@ const ALLOWED_STATUS_MOVES = {
   cancelled: [],
 };
 
-const ALLOWED_PAYMENT_MOVES = {
+const ALLOWED_PAYMENT_MOVES: Record<string, string[]> = {
   pending: ["failed"],
   failed: [],
   paid: [],
   refunded: [],
 };
 
-const getAllOrders = async (query = {}) => {
+const getAllOrders = async (query: ListQuery = {}) => {
   const limit = listLimit(query, 20);
 
-  const filters = buildListQuery(query, {
+  const filters: Record<string, unknown> = buildListQuery(query, {
     statuses: ["created", "processing", "shipped", "completed", "cancelled"],
     ids: {
       user: "user",
@@ -132,7 +135,7 @@ const shipOrder = async (orderId: string, trackingCode: string, estimatedDeliver
   };
 };
 
-const adminSetDeliveryEstimate = async (orderId, estimatedDeliveryAt) => {
+const adminSetDeliveryEstimate = async (orderId: string, estimatedDeliveryAt: Date | null) => {
   const order = await Order.findById(orderId);
 
   if (!order) {
@@ -154,7 +157,7 @@ const adminSetDeliveryEstimate = async (orderId, estimatedDeliveryAt) => {
   };
 };
 
-const getOrderByIdAdmin = async (orderId) => {
+const getOrderByIdAdmin = async (orderId: string) => {
   const order = await Order.findById(orderId)
     .populate("user", "username phone")
     .populate("items.productId", "title images");
@@ -173,7 +176,7 @@ const getOrderByIdAdmin = async (orderId) => {
   };
 };
 
-const assertAdminOrderChange = (order, data) => {
+const assertAdminOrderChange = (order: OrderDocument, data: OrderUpdate) => {
   if (data.status && data.status !== order.status) {
     const allowed = ALLOWED_STATUS_MOVES[order.status] || [];
 
@@ -213,7 +216,7 @@ const assertAdminOrderChange = (order, data) => {
   };
 };
 
-const updateOrder = async (orderId, data) => {
+const updateOrder = async (orderId: string, data: OrderUpdate) => {
   const order = await Order.findById(orderId);
 
   if (!order) {
@@ -241,7 +244,7 @@ const updateOrder = async (orderId, data) => {
 
   for (const field of ADMIN_UPDATABLE_FIELDS) {
     if (data[field] !== undefined) {
-      order[field] = data[field];
+      order.set(field, data[field]);
     }
   }
 
@@ -288,7 +291,7 @@ const getStuckOrders = async () => {
   };
 };
 
-const repairOrder = async (orderId) => {
+const repairOrder = async (orderId: string) => {
   const order = await Order.findById(orderId);
 
   if (!order) {
@@ -359,7 +362,7 @@ const runAutoComplete = async () => {
   };
 };
 
-const markDelivered = async (orderId) => {
+const markDelivered = async (orderId: string) => {
   const order = await Order.findById(orderId);
 
   if (!order) {
@@ -387,20 +390,6 @@ const markDelivered = async (orderId) => {
 };
 
 export {
-  ALLOWED_STATUS_MOVES,
-  shipOrder,
-  adminSetDeliveryEstimate,
-  markDelivered,
-  runAutoComplete,
-  getSweepStatus,
-  getStuckOrders,
-  repairOrder,
-  getAllOrders,
-  getOrderByIdAdmin,
-  updateOrder,
-};
-
-export default {
   ALLOWED_STATUS_MOVES,
   shipOrder,
   adminSetDeliveryEstimate,

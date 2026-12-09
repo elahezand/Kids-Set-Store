@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LuArrowLeft } from "react-icons/lu";
 import PageHeader from "@/components/modules/panel/pageHeader";
 import StuckOrders from "@/components/template/p-admin/orders/stuckOrders";
-import orderService from "@/services/server/admin/order";
+import * as orderService from "@/services/server/admin/order";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { ROUTES } from "@/utils/constants";
 import { toPlain } from "@/utils/format";

@@ -1,10 +1,9 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
 import { updateSubDepartmentSchema } from "@/validators/department";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
 import validateObjectId from "@/utils/validateObjectId";
-import departmentService from "@/services/server/admin/department";
+import * as departmentService from "@/services/server/admin/department";
 import { validationError, jsonError, handleRouteError, respond } from "@/utils/apiResponse";
 
 const guard = async (params: Promise<{ id: string }>) => {

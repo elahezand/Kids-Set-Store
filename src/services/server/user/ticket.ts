@@ -1,20 +1,19 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import Ticket from "@/model/ticket";
 import Department from "@/model/department";
 import SubDepartment from "@/model/subDepartment";
-import { paginateList } from "@/utils/listQuery";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
 import { ticketValidationSchema } from "@/validators/ticket";
 import { getTicketThread } from "@/services/server/shared/ticket";
 
 const TICKET_STATUS = { answered: true, waiting: false };
 
-const getMyTickets = async (userId, { status, ...query } = {}) =>
+const getMyTickets = async (userId: string | Types.ObjectId, { status, ...query }: ListQuery = {}) =>
   paginateList(Ticket, query, {
     defaultLimit: 10,
     maxLimit: 50,
     base: { user: userId, parent: null },
-    filters: Object.hasOwn(TICKET_STATUS, status) ? { isAnswer: TICKET_STATUS[status] } : {},
+    filters: (status === "answered" || status === "waiting") ? { isAnswer: TICKET_STATUS[status] } : {},
     search: ["title"],
     select: "title priority isAnswer department subDepartment createdAt",
     populate: [
@@ -23,7 +22,7 @@ const getMyTickets = async (userId, { status, ...query } = {}) =>
     ],
   });
 
-const getMyTicket = (ticketId, userId) => getTicketThread(ticketId, { ownerId: userId });
+const getMyTicket = (ticketId: string | Types.ObjectId, userId: string | Types.ObjectId) => getTicketThread(ticketId, { ownerId: userId });
 
 const getDepartments = async () => {
   const [departments, subDepartments] = await Promise.all([
@@ -34,11 +33,12 @@ const getDepartments = async () => {
     SubDepartment.find().sort({ title: 1 }).select("title department").lean(),
   ]);
 
-  const byDepartment = new Map();
+  const byDepartment = new Map<string, { _id: Types.ObjectId; title: string }[]>();
   for (const sub of subDepartments) {
     const key = String(sub.department);
-    if (!byDepartment.has(key)) byDepartment.set(key, []);
-    byDepartment.get(key).push({ _id: sub._id, title: sub.title });
+    const topics = byDepartment.get(key) ?? [];
+    topics.push({ _id: sub._id, title: sub.title });
+    byDepartment.set(key, topics);
   }
 
   return {
@@ -51,7 +51,7 @@ const getDepartments = async () => {
   };
 };
 
-const createTicket = async (userId, body) => {
+const createTicket = async (userId: string | Types.ObjectId, body: unknown) => {
   const parsed = ticketValidationSchema.safeParse(body);
   if (!parsed.success) {
     return {
@@ -90,4 +90,4 @@ const createTicket = async (userId, body) => {
   return { success: true as const, data: ticket.toJSON() };
 };
 
-export default { getMyTickets, getMyTicket, getDepartments, createTicket };
+export { getMyTickets, getMyTicket, getDepartments, createTicket };

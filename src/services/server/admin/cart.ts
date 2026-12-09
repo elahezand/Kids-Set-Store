@@ -1,10 +1,9 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import Cart from "@/model/cart";
-import { paginateList } from "@/utils/listQuery";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
 
 import { buildCartView } from "@/services/server/shared/cart";
 
-const getAdminCarts = async (query = {}) =>
+const getAdminCarts = async (query: ListQuery = {}) =>
   paginateList(Cart, query, {
     defaultLimit: 15,
     sort: { updatedAt: -1 },
@@ -17,7 +16,7 @@ const getAdminCarts = async (query = {}) =>
     ],
   });
 
-const getCartById = async (id) => {
+const getCartById = async (id: string) => {
   const cart = await Cart.findById(id).populate("user", "username email phone");
 
   if (!cart) {
@@ -38,7 +37,7 @@ const getCartById = async (id) => {
   };
 };
 
-const deleteCart = async (id) => {
+const deleteCart = async (id: string) => {
   const cart = await Cart.findByIdAndDelete(id);
 
   if (!cart) {
@@ -55,9 +54,3 @@ const deleteCart = async (id) => {
 };
 
 export { getAdminCarts, getCartById, deleteCart };
-
-export default {
-  getAdminCarts,
-  getCartById,
-  deleteCart,
-};

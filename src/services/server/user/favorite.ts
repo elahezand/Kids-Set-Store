@@ -1,9 +1,8 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import Favorite from "@/model/favorite";
-import { paginateList } from "@/utils/listQuery";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
 import "@/model/product";
 
-const getUserFavorites = async (userId, query = {}) =>
+const getUserFavorites = async (userId: string | import("mongoose").Types.ObjectId, query: ListQuery = {}) =>
   paginateList(Favorite, query, {
     defaultLimit: 20,
     maxLimit: 48,
@@ -14,7 +13,7 @@ const getUserFavorites = async (userId, query = {}) =>
     },
   });
 
-const removeFavorite = async (userId, productId) => {
+const removeFavorite = async (userId: string | import("mongoose").Types.ObjectId, productId: string | import("mongoose").Types.ObjectId) => {
   const favorite = await Favorite.findOneAndDelete({
     user: userId,
     productId,
@@ -33,7 +32,7 @@ const removeFavorite = async (userId, productId) => {
   };
 };
 
-const toggleFavorite = async (userId, productId) => {
+const toggleFavorite = async (userId: string | import("mongoose").Types.ObjectId, productId: string | import("mongoose").Types.ObjectId) => {
   const favorite = await Favorite.findOne({
     user: userId,
     productId,
@@ -63,7 +62,7 @@ const toggleFavorite = async (userId, productId) => {
   };
 };
 
-const isFavorited = async (userId, productId) => {
+const isFavorited = async (userId: string | import("mongoose").Types.ObjectId, productId: string | import("mongoose").Types.ObjectId) => {
   const exists = await Favorite.exists({
     user: userId,
     productId,
@@ -77,7 +76,7 @@ const isFavorited = async (userId, productId) => {
   };
 };
 
-const getFavoriteCount = async (userId) => {
+const getFavoriteCount = async (userId: string | import("mongoose").Types.ObjectId) => {
   const count = await Favorite.countDocuments({
     user: userId,
   });
@@ -92,7 +91,7 @@ const getFavoriteCount = async (userId) => {
 
 const FAVORITE_IDS_LIMIT = 1000;
 
-const getFavoriteIds = async (userId) => {
+const getFavoriteIds = async (userId: string | import("mongoose").Types.ObjectId) => {
   const favorites = await Favorite.find({ user: userId })
     .sort({ _id: -1 })
     .limit(FAVORITE_IDS_LIMIT)
@@ -106,12 +105,3 @@ const getFavoriteIds = async (userId) => {
 };
 
 export { getUserFavorites, removeFavorite, toggleFavorite, isFavorited, getFavoriteCount, getFavoriteIds };
-
-export default {
-  getUserFavorites,
-  removeFavorite,
-  toggleFavorite,
-  isFavorited,
-  getFavoriteCount,
-  getFavoriteIds,
-};

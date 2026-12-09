@@ -2,7 +2,7 @@ import connectToDB from "@/configs/db";
 import { createCategorySchema } from "@/validators/category";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
-import categoryService from "@/services/server/admin/category";
+import * as categoryService from "@/services/server/admin/category";
 import { validationError, jsonError, handleRouteError, respond } from "@/utils/apiResponse";
 
 export async function POST(req: Request) {

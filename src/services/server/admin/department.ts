@@ -1,5 +1,8 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import mongoose from "mongoose";
+import type { z } from "zod";
+import type { createDepartmentSchema, updateDepartmentSchema, createSubDepartmentSchema, updateSubDepartmentSchema } from "@/validators/department";
+
+type DepartmentId = string | mongoose.Types.ObjectId;
 import Department from "@/model/department";
 import SubDepartment from "@/model/subDepartment";
 import Ticket from "@/model/ticket";
@@ -16,7 +19,7 @@ const getDepartments = async () => {
   });
 };
 
-const createDepartment = async (data) => {
+const createDepartment = async (data: z.output<typeof createDepartmentSchema>) => {
   const exists = await Department.exists({
     title: data.title,
   }).collation(CASE_INSENSITIVE);
@@ -37,7 +40,7 @@ const createDepartment = async (data) => {
       data: department,
     };
   } catch (err) {
-    if (err?.code === 11000) {
+    if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
       return {
         success: false as const,
         status: 409,
@@ -49,7 +52,7 @@ const createDepartment = async (data) => {
   }
 };
 
-const updateDepartment = async (id, data) => {
+const updateDepartment = async (id: DepartmentId, data: z.output<typeof updateDepartmentSchema>) => {
   if (data.title !== undefined) {
     const titleTaken = await Department.exists({
       _id: { $ne: id },
@@ -83,7 +86,7 @@ const updateDepartment = async (id, data) => {
       data: department,
     };
   } catch (err) {
-    if (err?.code === 11000) {
+    if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
       return {
         success: false as const,
         status: 409,
@@ -95,7 +98,7 @@ const updateDepartment = async (id, data) => {
   }
 };
 
-const deleteDepartment = async (id) => {
+const deleteDepartment = async (id: DepartmentId) => {
   const ticketsCount = await Ticket.countDocuments({
     department: id,
   });
@@ -131,7 +134,7 @@ const getDepartmentsOverview = async () => {
   const [departments, subDepartments, ticketCounts] = await Promise.all([
     Department.find().sort({ order: 1, title: 1 }).lean(),
     SubDepartment.find().sort({ title: 1 }).select("title department").lean(),
-    Ticket.aggregate([
+    Ticket.aggregate<{ _id: { department: DepartmentId; subDepartment?: DepartmentId }; count: number }>([
       { $match: { parent: null } },
       {
         $group: {
@@ -142,8 +145,8 @@ const getDepartmentsOverview = async () => {
     ]),
   ]);
 
-  const byDepartment = new Map();
-  const bySub = new Map();
+  const byDepartment = new Map<string, number>();
+  const bySub = new Map<string, number>();
 
   for (const row of ticketCounts) {
     const departmentKey = String(row._id.department);
@@ -169,16 +172,16 @@ const getDepartmentsOverview = async () => {
   }));
 };
 
-const notFound = (message) => ({ success: false, status: 404, message });
+const notFound = (message: string) => ({ success: false as const, status: 404, message });
 
-const subTitleTaken = (departmentId, title, exceptId = null) =>
+const subTitleTaken = (departmentId: DepartmentId, title: string, exceptId: DepartmentId | null = null) =>
   SubDepartment.exists({
     department: departmentId,
     title,
     ...(exceptId ? { _id: { $ne: exceptId } } : {}),
   }).collation(CASE_INSENSITIVE);
 
-const createSubDepartment = async ({ department, title }) => {
+const createSubDepartment = async ({ department, title }: z.output<typeof createSubDepartmentSchema>) => {
   if (!mongoose.isValidObjectId(department) || !(await Department.exists({ _id: department }))) {
     return notFound("Department not found");
   }
@@ -191,7 +194,7 @@ const createSubDepartment = async ({ department, title }) => {
   return { success: true as const, data: sub };
 };
 
-const updateSubDepartment = async (id, { title }) => {
+const updateSubDepartment = async (id: DepartmentId, { title }: z.output<typeof updateSubDepartmentSchema>) => {
   const sub = await SubDepartment.findById(id);
   if (!sub) return notFound("Topic not found");
 
@@ -204,7 +207,7 @@ const updateSubDepartment = async (id, { title }) => {
   return { success: true as const, data: sub };
 };
 
-const deleteSubDepartment = async (id) => {
+const deleteSubDepartment = async (id: DepartmentId) => {
   const ticketsCount = await Ticket.countDocuments({ subDepartment: id });
 
   if (ticketsCount > 0) {
@@ -222,17 +225,6 @@ const deleteSubDepartment = async (id) => {
 };
 
 export {
-  getDepartmentsOverview,
-  createSubDepartment,
-  updateSubDepartment,
-  deleteSubDepartment,
-  getDepartments,
-  createDepartment,
-  updateDepartment,
-  deleteDepartment,
-};
-
-export default {
   getDepartmentsOverview,
   createSubDepartment,
   updateSubDepartment,

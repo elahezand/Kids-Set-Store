@@ -2,7 +2,7 @@ import User from "@/model/user";
 import connectToDB from "@/configs/db";
 import { isBanned } from "@/utils/auth/ban";
 import { verifyOtp } from "@/services/server/shared/otp";
-import sessionService from "@/services/server/shared/session";
+import * as sessionService from "@/services/server/shared/session";
 import authCookies from "@/utils/auth/cookies";
 import { otpCodeSchema, phoneSchema } from "@/validators/authForm";
 import { getClientIp, rateLimit } from "@/utils/rateLimit";

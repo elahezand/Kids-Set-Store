@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import CommentsTable from "@/components/template/p-admin/comments/commentsTable";
-import commentService from "@/services/server/admin/comment";
+import * as commentService from "@/services/server/admin/comment";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { toInitialPage } from "@/utils/initialPage";

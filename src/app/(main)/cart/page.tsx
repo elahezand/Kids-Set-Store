@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import CartTable from "@/components/template/main/cart/cartTable";
 import connectToDB from "@/configs/db";
-import cartService from "@/services/server/user/cart";
+import * as cartService from "@/services/server/user/cart";
 import { getMe } from "@/utils/auth/authGuard";
 import { ROUTES } from "@/utils/constants";
 import { toPlain } from "@/utils/format";

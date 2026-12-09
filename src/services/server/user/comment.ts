@@ -1,11 +1,13 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import mongoose from "mongoose";
+import type { z } from "zod";
+import type { createCommentSchema } from "@/validators/comment";
 import Comment from "@/model/comment";
 import Product from "@/model/product";
 import Order from "@/model/order";
 import { isValidObjectId } from "mongoose";
-import { paginateList } from "@/utils/listQuery";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
 
-const getMine = async (userId, query = {}) =>
+const getMine = async (userId: mongoose.Types.ObjectId | string, query: ListQuery = {}) =>
   paginateList(Comment, query, {
     defaultLimit: 10,
     maxLimit: 50,
@@ -15,7 +17,7 @@ const getMine = async (userId, query = {}) =>
     populate: { path: "product", select: "title" },
   });
 
-const create = async (userId, data) => {
+const create = async (userId: mongoose.Types.ObjectId | string, data: Omit<z.output<typeof createCommentSchema>, "productId"> & { product: string }) => {
   const { product, ...rest } = data;
 
   if (!isValidObjectId(product)) {
@@ -81,7 +83,7 @@ const create = async (userId, data) => {
       data: comment,
     };
   } catch (error) {
-    if (error.code === 11000) {
+    if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
       return {
         success: false as const,
         status: 409,
@@ -93,7 +95,7 @@ const create = async (userId, data) => {
   }
 };
 
-const updateOwn = async (userId, id, data) => {
+const updateOwn = async (userId: mongoose.Types.ObjectId | string, id: string, data: Partial<z.output<typeof createCommentSchema>>) => {
   const comment = await Comment.findOne({
     _id: id,
     user: userId,
@@ -128,7 +130,7 @@ const updateOwn = async (userId, id, data) => {
   };
 };
 
-const deleteOwn = async (userId, id) => {
+const deleteOwn = async (userId: mongoose.Types.ObjectId | string, id: string) => {
   const comment = await Comment.findOneAndUpdate(
     {
       _id: id,
@@ -160,10 +162,3 @@ const deleteOwn = async (userId, id) => {
 };
 
 export { getMine, create, updateOwn, deleteOwn };
-
-export default {
-  getMine,
-  create,
-  updateOwn,
-  deleteOwn,
-};

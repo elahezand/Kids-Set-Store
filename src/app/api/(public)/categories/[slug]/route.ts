@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import categoryService from "@/services/server/public/category";
+import * as categoryService from "@/services/server/public/category";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LuWrench } from "react-icons/lu";
 import PageHeader from "@/components/modules/panel/pageHeader";
 import OrdersTable from "@/components/template/p-admin/orders/ordersTable";
-import orderService from "@/services/server/admin/order";
+import * as orderService from "@/services/server/admin/order";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { toInitialPage } from "@/utils/initialPage";
 import { requireAdmin } from "@/utils/auth/panelUser";

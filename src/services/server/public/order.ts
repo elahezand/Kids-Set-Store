@@ -1,15 +1,14 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import Order from "@/model/order";
 import { verifyPayment } from "@/services/server/shared/zarinpal";
 import { finalizeOrder } from "@/services/server/shared/order";
 
 const STALE_CLAIM_MS = 2 * 60 * 1000;
 
-const isFinished = (order) => order.status !== "created" && order.items.every((item) => item.stockReserved);
+const isFinished = (order: { status: string; items: { stockReserved?: boolean }[] }) => order.status !== "created" && order.items.every((item) => item.stockReserved);
 
-const toRial = (toman) => Math.round(Number(toman || 0) * 10);
+const toRial = (toman: unknown) => Math.round(Number(toman || 0) * 10);
 
-const verify = async (authority) => {
+const verify = async (authority: string | null | undefined) => {
   if (!authority) {
     return {
       success: false as const,
@@ -128,8 +127,6 @@ const verify = async (authority) => {
   };
 };
 
-const verifyService = {
-  verify,
-};
 
-export default verifyService;
+
+export { verify };

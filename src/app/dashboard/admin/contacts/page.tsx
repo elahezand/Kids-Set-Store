@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import ContactsTable from "@/components/template/p-admin/contacts/contactsTable";
-import contactService from "@/services/server/admin/contact";
+import * as contactService from "@/services/server/admin/contact";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { toInitialPage } from "@/utils/initialPage";

@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import CategoriesManager from "@/components/template/p-admin/categories/categoriesManager";
-import categoryService from "@/services/server/admin/category";
+import * as categoryService from "@/services/server/admin/category";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { toPlain } from "@/utils/format";
 import type { Metadata } from "next";

@@ -1,8 +1,10 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { z } from "zod";
+import type { checkoutSchema, checkoutQuoteSchema, onlineShippingAddressSchema } from "@/validators/order";
+import type { EntityId } from "@/utils/helper";
 import Cart from "@/model/cart";
 import Coupon from "@/model/coupon";
-import { paginateList } from "@/utils/listQuery";
-import Order from "@/model/order";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
+import Order, { type OrderDocument } from "@/model/order";
 import User from "@/model/user";
 
 import WalletTransaction from "@/model/walletTransaction";
@@ -29,7 +31,7 @@ import { isValidObjectId } from "mongoose";
 const PAYMENT_WINDOW_MS = Number(process.env.ORDER_ABANDON_MINUTES || 30) * 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const startOrderPayment = async (order) => {
+const startOrderPayment = async (order: OrderDocument) => {
   const claimed = await Order.findOneAndUpdate(
     { _id: order._id, gatewayState: { $in: [null, "not-started"] }, status: "created", paymentStatus: "pending" },
     { $set: { gatewayState: "starting", gatewayStartedAt: new Date() } },
@@ -40,9 +42,9 @@ const startOrderPayment = async (order) => {
 
   let payment;
   try {
-    payment = await createPayment(order.amountRials, "Order " + order.orderNumber, order.shippingAddress?.phone);
+    payment = await createPayment(order.amountRials ?? toGatewayRials(order.pricing.total), "Order " + order.orderNumber, order.shippingAddress?.phone);
   } catch (error) {
-    if (!error.rejected) {
+    if (!(error instanceof Error && "rejected" in error && error.rejected)) {
       await Order.updateOne({ _id: order._id, gatewayState: "starting" }, { $set: { gatewayState: "unknown" } });
       throw new AppError(502, "The payment gateway did not confirm the request.");
     }
@@ -56,12 +58,14 @@ const startOrderPayment = async (order) => {
   }
 
   order.gatewayState = "ready";
-  order.payment.authority = payment.data.authority;
+  const authority: string = payment.data.authority;
+  if (!order.payment) order.set("payment", {});
+  order.set("payment.authority", authority);
   await order.save();
-  return { success: true as const, data: { order, paymentUrl: payUrl(order.payment.authority) } };
+  return { success: true as const, data: { order, paymentUrl: payUrl(authority) } };
 };
 
-const checkout = async (userId, shippingAddress, paymentMethod, idempotencyKey = null, useWallet = false, quote = {}) => {
+const checkout = async (userId: EntityId, shippingAddress: z.output<typeof checkoutSchema>["shippingAddress"] | z.output<typeof onlineShippingAddressSchema>, paymentMethod: z.output<typeof checkoutSchema>["paymentMethod"] | "cash", idempotencyKey: string | null = null, useWallet = false, quote: Partial<Pick<z.output<typeof checkoutQuoteSchema>, "cartId" | "cartRevision" | "expectedTotal" | "expectedWalletCents">> = {}) => {
   if (idempotencyKey) {
     const existing = await Order.findOne({
       user: userId,
@@ -244,7 +248,7 @@ const checkout = async (userId, shippingAddress, paymentMethod, idempotencyKey =
   return startOrderPayment(order);
 };
 
-const getMyOrders = async (userId, query = {}) => {
+const getMyOrders = async (userId: EntityId, query: ListQuery = {}) => {
   const searchExpr = buildOrderIdSearchExpr(query.q);
 
   return paginateList(Order, query, {
@@ -255,7 +259,7 @@ const getMyOrders = async (userId, query = {}) => {
   });
 };
 
-const getOrderById = async (orderId, userId) => {
+const getOrderById = async (orderId: EntityId, userId: EntityId) => {
   if (!isValidObjectId(orderId)) {
     return {
       success: false as const,
@@ -283,9 +287,9 @@ const getOrderById = async (orderId, userId) => {
   };
 };
 
-const OWNER_UPDATABLE_FIELDS = ["shippingAddress"];
+const OWNER_UPDATABLE_FIELDS = ["shippingAddress"] as const;
 
-const updateOrderByOwner = async (orderId, userId, data) => {
+const updateOrderByOwner = async (orderId: EntityId, userId: EntityId, data: { shippingAddress?: Partial<z.output<typeof checkoutSchema>["shippingAddress"]> }) => {
   if (!isValidObjectId(orderId)) {
     return {
       success: false as const,
@@ -332,13 +336,13 @@ const updateOrderByOwner = async (orderId, userId, data) => {
   };
 };
 
-const cancelOrder = async (orderId, userId, reason) => {
+const cancelOrder = async (orderId: EntityId, userId: EntityId, reason?: string) => {
   if (!isValidObjectId(orderId)) return { success: false as const, status: 400, message: "Invalid order id" };
   const order = await cancelOrderTransaction(orderId, { user: userId, actor: "user", reason });
   return { success: true as const, data: order };
 };
 
-const confirmDelivery = async (orderId, userId) => {
+const confirmDelivery = async (orderId: EntityId, userId: EntityId) => {
   if (!isValidObjectId(orderId)) {
     return {
       success: false as const,
@@ -407,11 +411,4 @@ const confirmDelivery = async (orderId, userId) => {
   };
 };
 
-export default {
-  checkout,
-  getMyOrders,
-  getOrderById,
-  updateOrderByOwner,
-  cancelOrder,
-  confirmDelivery,
-};
+export { checkout, getMyOrders, getOrderById, updateOrderByOwner, cancelOrder, confirmDelivery };

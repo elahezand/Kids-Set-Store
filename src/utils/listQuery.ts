@@ -1,30 +1,44 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import mongoose from "mongoose";
-const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
-import paginate, { type PaginationModel, type PaginationOptions } from "@/utils/paginate";
-const escapeRegex = (text) => String(text).replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
 
-const toDate = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T00:00:00`) : new Date(value));
+import { paginate, type PaginationModel, type PaginationOptions } from "@/utils/paginate";
+export type ListQuery = Record<string, unknown> & { cursor?: string };
+type ListFilters = {
+  dateField?: string;
+  statuses?: readonly (string | number)[];
+  statusField?: string;
+  search?: readonly string[];
+  ids?: Readonly<Record<string, string>>;
+  base?: Record<string, unknown>;
+};
+type ListOptions = ListFilters & Omit<PaginationOptions, "limit" | "cursor"> & {
+  defaultLimit?: number;
+  maxLimit?: number;
+};
 
-const startOfDay = (value) => {
+const escapeRegex = (text: unknown) => String(text).replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
+
+const toDate = (value: string | number) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T00:00:00`) : new Date(value));
+
+const startOfDay = (value: string | number) => {
   const date = toDate(value);
   if (Number.isNaN(date.getTime())) return null;
   date.setHours(0, 0, 0, 0);
   return date;
 };
 
-const endOfDay = (value) => {
+const endOfDay = (value: string | number) => {
   const date = toDate(value);
   if (Number.isNaN(date.getTime())) return null;
   date.setHours(23, 59, 59, 999);
   return date;
 };
 
-const dateRangeFilter = (query = {}, field = "createdAt") => {
-  const range = {};
+const dateRangeFilter = (query: ListQuery = {}, field = "createdAt") => {
+  const range: { $gte?: Date; $lte?: Date } = {};
 
   if (query.preset && query.preset !== "all") {
-    const days = { today: 0, "7d": 6, "30d": 29, "90d": 89 }[query.preset];
+    const presets: Record<string, number | undefined> = { today: 0, "7d": 6, "30d": 29, "90d": 89 };
+    const days = presets[String(query.preset)];
     if (days !== undefined) {
       const from = new Date();
       from.setDate(from.getDate() - days);
@@ -33,15 +47,15 @@ const dateRangeFilter = (query = {}, field = "createdAt") => {
     }
   }
 
-  const from = query.from ? startOfDay(query.from) : null;
-  const to = query.to ? endOfDay(query.to) : null;
+  const from = query.from ? startOfDay(query.from as string | number) : null;
+  const to = query.to ? endOfDay(query.to as string | number) : null;
   if (from) range.$gte = from;
   if (to) range.$lte = to;
 
   return Object.keys(range).length ? { [field]: range } : {};
 };
 
-const searchFilter = (query = {}, fields = []) => {
+const searchFilter = (query: ListQuery = {}, fields: readonly string[] = []) => {
   const term = String(query.q || "").trim();
   if (!term || !fields.length) return {};
 
@@ -49,18 +63,18 @@ const searchFilter = (query = {}, fields = []) => {
   return fields.length === 1 ? { [fields[0]]: regex } : { $or: fields.map((field) => ({ [field]: regex })) };
 };
 
-const statusFilter = (query = {}, allowed = [], field = "status") => {
+const statusFilter = (query: ListQuery = {}, allowed: readonly (string | number)[] = [], field = "status") => {
   const value = query[field];
   if (!value || value === "all") return {};
-  return allowed.length && !allowed.includes(value) ? {} : { [field]: value };
+  return allowed.length && !allowed.some((entry) => entry === value) ? {} : { [field]: value };
 };
 
-const idFilter = (query = {}, param, field = param) => {
+const idFilter = (query: ListQuery = {}, param: string, field = param) => {
   const value = query[param];
-  return value && isValidId(value) ? { [field]: new mongoose.Types.ObjectId(value) } : {};
+  return typeof value === "string" && mongoose.Types.ObjectId.isValid(value) ? { [field]: new mongoose.Types.ObjectId(value) } : {};
 };
 
-const buildListQuery = (query = {}, options = {}) => {
+const buildListQuery = (query: ListQuery = {}, options: ListFilters = {}) => {
   const { dateField = "createdAt", statuses = [], statusField = "status", search = [], ids = {}, base = {} } = options;
 
   const idFilters = Object.entries(ids).reduce(
@@ -77,15 +91,15 @@ const buildListQuery = (query = {}, options = {}) => {
   };
 };
 
-const listLimit = (query = {}, fallback = 20, max = 100) => Math.min(Math.max(Number(query.limit) || fallback, 1), max);
+const listLimit = (query: ListQuery = {}, fallback = 20, max = 100) => Math.min(Math.max(Number(query.limit) || fallback, 1), max);
 
 const paginateList = <Row>(
   Model: PaginationModel<Row>,
-  query: { cursor?: string; limit?: string | number } = {},
-  options: Omit<PaginationOptions, "limit" | "cursor"> = {},
+  query: ListQuery = {},
+  options: ListOptions = {},
 ) =>
   paginate<Row>(Model, {
-    limit: listLimit(query),
+    limit: listLimit(query, options.defaultLimit, options.maxLimit),
     cursor: query.cursor || null,
     filters: {
       ...buildListQuery(query, options),

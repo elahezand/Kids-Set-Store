@@ -5,9 +5,9 @@ import Comments from "@/components/template/main/product/comments/comments";
 import ProductContent from "@/components/template/main/product/productContent";
 import RelatedProducts from "@/components/template/main/product/relatedProducts";
 import connectToDB from "@/configs/db";
-import commentService from "@/services/server/public/comment";
-import productService from "@/services/server/public/product";
-import favoriteService from "@/services/server/user/favorite";
+import * as commentService from "@/services/server/public/comment";
+import * as productService from "@/services/server/public/product";
+import * as favoriteService from "@/services/server/user/favorite";
 import { getMe } from "@/utils/auth/authGuard";
 import { toPlain } from "@/utils/format";
 import { toProductCards, toProductView } from "@/utils/productView";
@@ -53,13 +53,13 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const view = toPlain(productView);
 
   const [commentsCount, related, user] = await Promise.all([
-    commentService.countByProduct(product._id) as Promise<number>,
+    commentService.countByProduct(String(product._id)) as Promise<number>,
     productService.getRelatedProducts(product, RELATED_LIMIT) as Promise<ProductDoc[]>,
     getMe(),
   ]);
 
   const isFavorited: boolean | undefined = user
-    ? Boolean((await favoriteService.isFavorited(user._id, product._id)).data?.isFavorited)
+    ? Boolean((await favoriteService.isFavorited(user._id, String(product._id))).data?.isFavorited)
     : undefined;
 
   const jsonLd = {

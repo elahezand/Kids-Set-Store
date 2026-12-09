@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import mongoose from "mongoose";
 const { Schema, Types } = mongoose;
 import { notifyUser, orderStatusMessage, NOTIFY_LINKS } from "@/utils/notify";
@@ -52,7 +51,7 @@ const pricingSchema = new Schema(
 const shippingAddressSchema = new Schema(
   {
     fullName: { type: String, trim: true },
-    name: { type: String, trim: true, required() { return !this.fullName; } },
+    name: { type: String, trim: true, required(this: { fullName?: string }): boolean { return !this.fullName; } },
     postalCode: { type: String, default: null },
     address: { type: String, required: true, trim: true },
     state: { type: String },
@@ -68,7 +67,7 @@ const orderSchema = new Schema(
     user: { type: Types.ObjectId, ref: "User", required: true, index: true },
     items: {
       type: [orderItemSchema],
-      validate: [(arr) => arr.length > 0, "Order items required"],
+      validate: [(arr: unknown[]) => arr.length > 0, "Order items required"],
     },
     discountCode: { type: String, default: null },
     couponId: { type: Types.ObjectId, ref: "Coupon", default: null },
@@ -136,54 +135,61 @@ orderSchema.index(
 orderSchema.index({ "payment.authority": 1 });
 orderSchema.index({ paymentStatus: 1, paymentDeadline: 1, _id: 1 });
 
-const notifyStatus = (userId, orderId, status) =>
+const notifyStatus = (userId: mongoose.Types.ObjectId, orderId: mongoose.Types.ObjectId, status: string) =>
   notifyUser(userId, orderStatusMessage(orderId, status), {
     type: "order_status",
     link: NOTIFY_LINKS.userOrders,
   });
 
 orderSchema.pre("save", function () {
-  this._statusChanged = this.isModified("status");
-  if (this._statusChanged) {
-    this.statusHistory ??= [];
-    this.statusHistory.push({ status: this.status, by: this.$locals.statusActor ?? "system" });
+  this.$locals.statusChanged = this.isModified("status");
+  if (this.$locals.statusChanged) {
+    if (!this.statusHistory) this.set("statusHistory", []);
+    this.statusHistory?.push({ status: this.status, by: this.$locals.statusActor ?? "system" });
   }
 });
 
 orderSchema.post("save", async function (doc) {
-  if (doc._statusChanged && !doc.$locals?.skipStatusNotify) await notifyStatus(doc.user, doc._id, doc.status);
+  if (doc.$locals.statusChanged && !doc.$locals?.skipStatusNotify) await notifyStatus(doc.user, doc._id, doc.status);
 });
 
-async function rememberPrevStatus() {
+type StatusQuery = mongoose.Query<unknown, unknown>;
+const previousStatus = new WeakMap<StatusQuery, string>();
+
+async function rememberPrevStatus(this: StatusQuery) {
   const doc = await this.model.findOne(this.getQuery()).select("status").lean();
-  this._prevStatus = doc?.status;
+  if (doc?.status) previousStatus.set(this, doc.status);
   const status = newStatusOf(this);
   if (doc && status && status !== doc.status) {
     const update = this.getUpdate();
+    if (!update || Array.isArray(update)) return;
     update.$push ??= {};
     update.$push.statusHistory ??= { status, by: "system", at: new Date() };
   }
 }
 
-const newStatusOf = (query) => {
-  const update = query.getUpdate() || {};
+const newStatusOf = (query: StatusQuery): string | undefined => {
+  const update = query.getUpdate();
+  if (!update || Array.isArray(update)) return;
   return update.status ?? update.$set?.status;
 };
 
 orderSchema.pre("findOneAndUpdate", rememberPrevStatus);
 orderSchema.post("findOneAndUpdate", async function (doc) {
   const newStatus = newStatusOf(this);
-  if (!doc || !newStatus || newStatus === this._prevStatus) return;
+  if (!doc || !newStatus || newStatus === previousStatus.get(this)) return;
   await notifyStatus(doc.user, doc._id, newStatus);
 });
 
 orderSchema.pre("updateOne", rememberPrevStatus);
 orderSchema.post("updateOne", async function () {
   const newStatus = newStatusOf(this);
-  if (!newStatus || newStatus === this._prevStatus) return;
+  if (!newStatus || newStatus === previousStatus.get(this)) return;
   const doc = await this.model.findOne(this.getQuery()).select("user").lean();
   if (doc) await notifyStatus(doc.user, doc._id, newStatus);
 });
+
+export type OrderDocument = mongoose.HydratedDocument<mongoose.InferSchemaType<typeof orderSchema>>;
 
 const Order = mongoose.models.Order || mongoose.model("Order", orderSchema);
 export default Order;

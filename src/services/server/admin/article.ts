@@ -1,11 +1,18 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import mongoose from "mongoose";
+import type { z } from "zod";
+import type { createArticleSchema, updateArticleSchema } from "@/validators/article";
 import Article from "@/model/article";
-import { paginateList } from "@/utils/listQuery";
-import slugify from "@/utils/slugify";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { slugify } from "@/utils/slugify";
+import type { Types } from "mongoose";
 
-const resolveSlug = async (title, wanted, excludeId = null) => {
+const resolveArticleSlug = async (
+  title?: string,
+  wanted?: string | null,
+  excludeId: string | Types.ObjectId | null = null,
+) => {
   const base = slugify(wanted || title) || `article-${Date.now()}`;
-  const taken = async (slug) => Article.exists({ slug, ...(excludeId ? { _id: { $ne: excludeId } } : {}) });
+  const taken = (slug: string) => Article.exists({ slug, ...(excludeId ? { _id: { $ne: excludeId } } : {}) });
 
   if (wanted) return (await taken(base)) ? null : base;
 
@@ -14,8 +21,8 @@ const resolveSlug = async (title, wanted, excludeId = null) => {
   return slug;
 };
 
-const getAllArticlesAdmin = async (query = {}) => {
-  const filters = {};
+const getAllArticlesAdmin = async (query: ListQuery = {}) => {
+  const filters: Record<string, unknown> = {};
 
   if (query.category) filters.category = query.category;
 
@@ -36,7 +43,7 @@ const getAllArticlesAdmin = async (query = {}) => {
   });
 };
 
-const getArticleByIdAdmin = async (id) => {
+const getArticleByIdAdmin = async (id: string | Types.ObjectId) => {
   const article = await Article.findById(id).populate("category", "title slug");
 
   if (!article) {
@@ -53,8 +60,8 @@ const getArticleByIdAdmin = async (id) => {
   };
 };
 
-const createArticle = async (authorId, data) => {
-  const slug = await resolveSlug(data.title, data.slug);
+const createArticle = async (authorId: string | Types.ObjectId, data: z.output<typeof createArticleSchema>) => {
+  const slug = await resolveArticleSlug(data.title, data.slug);
 
   if (!slug) {
     return {
@@ -76,7 +83,7 @@ const createArticle = async (authorId, data) => {
       data: article,
     };
   } catch (err) {
-    if (err?.code === 11000) {
+    if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
       return {
         success: false as const,
         status: 409,
@@ -88,9 +95,9 @@ const createArticle = async (authorId, data) => {
   }
 };
 
-const updateArticle = async (id, data) => {
+const updateArticle = async (id: string | Types.ObjectId, data: z.output<typeof updateArticleSchema>) => {
   if (data.slug) {
-    const slug = await resolveSlug(data.title, data.slug, id);
+    const slug = await resolveArticleSlug(data.title, data.slug, id);
 
     if (!slug) {
       return {
@@ -122,7 +129,7 @@ const updateArticle = async (id, data) => {
       data: article,
     };
   } catch (err) {
-    if (err?.code === 11000) {
+    if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
       return {
         success: false as const,
         status: 409,
@@ -134,7 +141,7 @@ const updateArticle = async (id, data) => {
   }
 };
 
-const deleteArticle = async (id) => {
+const deleteArticle = async (id: string | Types.ObjectId) => {
   const article = await Article.findByIdAndDelete(id);
 
   if (!article) {
@@ -151,11 +158,3 @@ const deleteArticle = async (id) => {
 };
 
 export { getAllArticlesAdmin, getArticleByIdAdmin, createArticle, updateArticle, deleteArticle };
-
-export default {
-  getAllArticlesAdmin,
-  getArticleByIdAdmin,
-  createArticle,
-  updateArticle,
-  deleteArticle,
-};

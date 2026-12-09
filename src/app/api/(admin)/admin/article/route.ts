@@ -3,10 +3,9 @@ import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
 
-import articleService from "@/services/server/admin/article";
+import * as articleService from "@/services/server/admin/article";
 
 import { handleRouteError, jsonError, validationError, respond } from "@/utils/apiResponse";
-
 import { adminArticlesQuerySchema, createArticleSchema } from "@/validators/article";
 
 export async function GET(request: Request) {

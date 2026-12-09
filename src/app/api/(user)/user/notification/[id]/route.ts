@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import notificationService from "@/services/server/user/notification";
+import * as notificationService from "@/services/server/user/notification";
 import { authUser } from "@/utils/auth/authGuard";
 import validateObjectId from "@/utils/validateObjectId";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";

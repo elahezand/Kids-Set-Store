@@ -3,7 +3,7 @@ import Breadcrumb from "@/components/modules/main/breadcrumb";
 import ArticlesList from "@/components/template/main/articles/articlesList";
 import ArticlesSearch from "@/components/template/main/articles/articlesSearch";
 import connectToDB from "@/configs/db";
-import articleService from "@/services/server/public/article";
+import * as articleService from "@/services/server/public/article";
 import { toInitialPage } from "@/utils/initialPage";
 import { firstParam, listKey } from "@/utils/searchParams";
 import { articleListQuerySchema } from "@/validators/article";

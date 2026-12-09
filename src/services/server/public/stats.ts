@@ -48,6 +48,6 @@ const computePublicStats = async () => {
   };
 };
 
-const statService = { getPublicStats };
 
-export default statService;
+
+export { getPublicStats };

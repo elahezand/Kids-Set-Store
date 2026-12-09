@@ -1,7 +1,7 @@
 import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validateObjectId from "@/utils/validateObjectId";
-import userService from "@/services/server/admin/user";
+import * as userService from "@/services/server/admin/user";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -3,7 +3,7 @@ import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validateObjectId from "@/utils/validateObjectId";
 
-import cartService from "@/services/server/admin/cart";
+import * as cartService from "@/services/server/admin/cart";
 
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 

@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
 import { saveImage } from "@/utils/serverFile";
@@ -17,7 +16,7 @@ export async function POST(request: Request) {
     const formData = await request.formData().catch(() => null);
     if (!formData) return jsonError("Send the images as multipart form data", 400);
 
-    const files = formData.getAll("files").filter((file) => typeof file === "object" && file.size > 0);
+    const files = formData.getAll("files").filter((file): file is File => typeof file === "object" && file.size > 0);
 
     if (!files.length) return jsonError("Choose at least one image", 400);
     if (files.length > MAX_FILES) return jsonError(`At most ${MAX_FILES} images at once`, 400);

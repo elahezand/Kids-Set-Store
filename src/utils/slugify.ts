@@ -1,4 +1,4 @@
-const slugify = (text = "") =>
+export const slugify = (text = "") =>
   text
     .toString()
     .trim()
@@ -6,5 +6,3 @@ const slugify = (text = "") =>
     .replace(/[^\p{L}\p{N}\s-]/gu, "")
     .replace(/[\s_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
-
-export default slugify;

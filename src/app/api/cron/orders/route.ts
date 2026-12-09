@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import { timingSafeEqual } from "node:crypto";
 import connectToDB from "@/configs/db";
 import { runOrderSweeps } from "@/services/server/shared/orderSweeper";
@@ -6,7 +5,7 @@ import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
 export const dynamic = "force-dynamic";
 
-const isAuthorized = (request) => {
+const isAuthorized = (request: Request) => {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
 
@@ -17,7 +16,7 @@ const isAuthorized = (request) => {
   return received.length === expected.length && timingSafeEqual(received, expected);
 };
 
-const run = async (request) => {
+const run = async (request: Request) => {
   try {
     if (!process.env.CRON_SECRET) {
       return jsonError("CRON_SECRET is not configured", 503);

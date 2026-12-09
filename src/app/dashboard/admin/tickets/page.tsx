@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import TicketsTable from "@/components/template/p-admin/tickets/ticketsTable";
-import ticketService from "@/services/server/admin/ticket";
+import * as ticketService from "@/services/server/admin/ticket";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { toInitialPage } from "@/utils/initialPage";
 import { requireAdmin } from "@/utils/auth/panelUser";

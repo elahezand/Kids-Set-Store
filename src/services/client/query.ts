@@ -10,7 +10,7 @@ import {
   type UseQueryOptions,
 } from "@tanstack/react-query";
 import { showErrorToast } from "@/services/client/errors";
-import http, { type AxiosRequestConfig } from "@/services/client/http";
+import { http, type AxiosRequestConfig } from "@/services/client/http";
 import type { ApiSuccess, Paginated } from "@/types";
 
 type HttpMethod = "post" | "patch" | "put" | "delete";

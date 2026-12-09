@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import connectToDB from "@/configs/db";
-import articleService from "@/services/server/public/article";
+import * as articleService from "@/services/server/public/article";
 import { articleHref, getAuthorName } from "@/utils/articleView";
 import { DEFAULT_AVATAR, ROUTES, SITE_URL } from "@/utils/constants";
 import sanitizeArticleHtml from "@/utils/sanitizeArticleHtml";

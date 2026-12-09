@@ -2,7 +2,7 @@ import connectToDB from "@/configs/db";
 import { adminCouponsQuerySchema, createCouponSchema } from "@/validators/coupon";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
-import couponService from "@/services/server/admin/coupon";
+import * as couponService from "@/services/server/admin/coupon";
 import { validationError, jsonError, handleRouteError, respond } from "@/utils/apiResponse";
 
 export async function GET(req: Request) {

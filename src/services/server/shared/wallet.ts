@@ -1,8 +1,10 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import mongoose from "mongoose";
 import User from "@/model/user";
 import WalletTransaction from "@/model/walletTransaction";
 import logger from "@/utils/logger";
-const walletSpentOn = async (orderId) => {
+type WalletId = string | mongoose.Types.ObjectId;
+
+const walletSpentOn = async (orderId: WalletId) => {
   const tx = await WalletTransaction.findOne({
     order: orderId,
     type: "spend",
@@ -11,7 +13,7 @@ const walletSpentOn = async (orderId) => {
   return tx ? tx.amount : 0;
 };
 
-const spendFromWallet = async (userId, orderId, amount) => {
+const spendFromWallet = async (userId: WalletId, orderId: WalletId, amount: number) => {
   if (!amount || amount <= 0) return 0;
   const alreadySpent = await walletSpentOn(orderId);
 
@@ -45,7 +47,7 @@ const spendFromWallet = async (userId, orderId, amount) => {
 
     return amount;
   } catch (err) {
-    if (err?.code === 11000) {
+    if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
       return amount;
     }
 
@@ -64,13 +66,13 @@ const spendFromWallet = async (userId, orderId, amount) => {
   }
 };
 
-const refundToWallet = async (userId, orderId, amount, note = "") => {
+const refundToWallet = async (userId: WalletId, orderId: WalletId, amount: number, note = "") => {
   if (!amount || amount <= 0) return 0;
 
   try {
     await WalletTransaction.create({ user: userId, order: orderId, type: "refund", amount, note });
   } catch (err) {
-    if (err?.code === 11000) return 0;
+    if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) return 0;
     throw err;
   }
 
@@ -79,5 +81,3 @@ const refundToWallet = async (userId, orderId, amount, note = "") => {
 };
 
 export { walletSpentOn, spendFromWallet, refundToWallet };
-
-export default { walletSpentOn, spendFromWallet, refundToWallet };

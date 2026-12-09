@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LuArrowLeft } from "react-icons/lu";
 import PageHeader from "@/components/modules/panel/pageHeader";
 import ArticleForm from "@/components/template/p-admin/articles/articleForm";
-import categoryService from "@/services/server/public/category";
+import * as categoryService from "@/services/server/public/category";
 import { flattenCategories } from "@/utils/categoryOptions";
 import { ROUTES } from "@/utils/constants";
 import type { Metadata } from "next";

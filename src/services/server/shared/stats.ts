@@ -1,10 +1,10 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Model } from "mongoose";
 function getStartOfToday() {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-function buildDayBuckets(days) {
+function buildDayBuckets(days: number) {
   const buckets = [];
   const start = getStartOfToday();
   for (let i = days - 1; i >= 0; i--) {
@@ -15,11 +15,11 @@ function buildDayBuckets(days) {
   return buckets;
 }
 
-async function countByDay(Model, days, extraMatch = {}, dateField = "createdAt") {
+async function countByDay<Row>(model: Pick<Model<Row>, "aggregate">, days: number, extraMatch: Record<string, unknown> = {}, dateField = "createdAt") {
   const since = new Date(getStartOfToday());
   since.setUTCDate(since.getUTCDate() - (days - 1));
 
-  const rows = await Model.aggregate([
+  const rows = await model.aggregate<{ _id: string; count: number }>([
     { $match: { ...extraMatch, [dateField]: { $gte: since } } },
     {
       $group: {
@@ -34,5 +34,3 @@ async function countByDay(Model, days, extraMatch = {}, dateField = "createdAt")
 }
 
 export { buildDayBuckets, countByDay };
-
-export default { buildDayBuckets, countByDay };

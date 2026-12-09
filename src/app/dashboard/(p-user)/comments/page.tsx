@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import CommentsList from "@/components/template/p-user/comments/commentsList";
-import commentService from "@/services/server/user/comment";
+import * as commentService from "@/services/server/user/comment";
 import { getPanelSession } from "@/utils/auth/panelUser";
 import { toInitialPage } from "@/utils/initialPage";
 import { COMMENT_TABS, tabValues } from "@/utils/panelView";

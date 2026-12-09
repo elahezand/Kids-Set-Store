@@ -1,4 +1,4 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
 import Contact from "@/model/contact";
 import { paginateList } from "@/utils/listQuery";
 import sendEmail from "@/utils/sendEmail";
@@ -26,7 +26,7 @@ const getContacts = async (query = {}) => {
   return { ...result, meta: { unreadCount } };
 };
 
-const getContactById = async (id, adminId) => {
+const getContactById = async (id: string, adminId: string | Types.ObjectId) => {
   const contact = await Contact.findById(id);
 
   if (!contact) {
@@ -53,7 +53,7 @@ const getContactById = async (id, adminId) => {
   };
 };
 
-const answerContact = async (id, adminId, answer) => {
+const answerContact = async (id: string, adminId: string | Types.ObjectId, answer: string) => {
   const contact = await Contact.findById(id);
 
   if (!contact) {
@@ -95,7 +95,7 @@ const answerContact = async (id, adminId, answer) => {
   };
 };
 
-const updateContact = async (id, adminId, data) => {
+const updateContact = async (id: string, adminId: string | Types.ObjectId, data: { status?: "new" | "pending" | "answered"; adminNote?: string | null }) => {
   const contact = await Contact.findById(id);
 
   if (!contact) {
@@ -141,7 +141,7 @@ const updateContact = async (id, adminId, data) => {
   };
 };
 
-const deleteContact = async (id) => {
+const deleteContact = async (id: string) => {
   const contact = await Contact.findByIdAndDelete(id);
 
   if (!contact) {
@@ -158,11 +158,3 @@ const deleteContact = async (id) => {
 };
 
 export { getContacts, getContactById, answerContact, updateContact, deleteContact };
-
-export default {
-  getContacts,
-  getContactById,
-  answerContact,
-  updateContact,
-  deleteContact,
-};

@@ -1,4 +1,4 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
 import User from "@/model/user";
 import { hashPassword, verifyPassword } from "@/utils/auth";
 import { isBanned } from "@/utils/auth/ban";
@@ -9,9 +9,9 @@ import { profileValidationSchema } from "@/validators/user";
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 
-const fail = (status, message, details) => ({ success: false, status, message, details });
+const fail = (status: number, message: string, details?: { field: string; message: string }[]) => ({ success: false as const, status, message, details });
 
-const checkNewPhone = async (userId, phone) => {
+const checkNewPhone = async (userId: string | Types.ObjectId, phone: string) => {
   if (await User.exists({ phone, _id: { $ne: userId } })) {
     return fail(409, "This phone number is already used", [{ field: "phone", message: "Already used" }]);
   }
@@ -21,7 +21,7 @@ const checkNewPhone = async (userId, phone) => {
   return null;
 };
 
-const requestPhoneCode = async (userId, phone) => {
+const requestPhoneCode = async (userId: string | Types.ObjectId, phone: string) => {
   const user = await User.findById(userId).select("phone").lean();
   if (!user) return fail(404, "User not found");
   if (user.phone === phone) return fail(400, "This is already your phone number");
@@ -32,7 +32,7 @@ const requestPhoneCode = async (userId, phone) => {
   return sendOtp(phone);
 };
 
-const updateProfile = async (userId, fields = {}, avatar = null, { sessionId = null } = {}) => {
+const updateProfile = async (userId: string | Types.ObjectId, fields: unknown = {}, avatar: File | null = null, { sessionId = null }: { sessionId?: string | null } = {}) => {
   const parsed = profileValidationSchema.safeParse(fields);
   if (!parsed.success) {
     return fail(
@@ -102,5 +102,3 @@ const updateProfile = async (userId, fields = {}, avatar = null, { sessionId = n
 };
 
 export { updateProfile, requestPhoneCode };
-
-export default { updateProfile, requestPhoneCode };

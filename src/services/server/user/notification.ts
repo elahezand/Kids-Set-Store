@@ -1,9 +1,8 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import Notification from "@/model/notification";
-import { paginateList } from "@/utils/listQuery";
-import { isValidObjectId } from "mongoose";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { isValidObjectId, type Types } from "mongoose";
 
-const getAll = async (userId, query = {}) => {
+const getAll = async (userId: string | Types.ObjectId, query: ListQuery = {}) => {
   const result = await paginateList(Notification, query, {
     base: { user: userId },
     sort: { _id: -1 },
@@ -12,7 +11,7 @@ const getAll = async (userId, query = {}) => {
   return { success: true as const, ...result };
 };
 
-const get = async (id, ownerId) => {
+const get = async (id: string, ownerId: string | Types.ObjectId) => {
   if (!isValidObjectId(id)) {
     return {
       success: false as const,
@@ -40,7 +39,7 @@ const get = async (id, ownerId) => {
   };
 };
 
-const markSeen = async (id, ownerId) => {
+const markSeen = async (id: string, ownerId: string | Types.ObjectId) => {
   if (!isValidObjectId(id)) {
     return {
       success: false as const,
@@ -79,7 +78,7 @@ const markSeen = async (id, ownerId) => {
   };
 };
 
-const remove = async (id, ownerId) => {
+const remove = async (id: string, ownerId: string | Types.ObjectId) => {
   if (!isValidObjectId(id)) {
     return {
       success: false as const,
@@ -107,10 +106,3 @@ const remove = async (id, ownerId) => {
 };
 
 export { getAll, get, markSeen, remove };
-
-export default {
-  getAll,
-  get,
-  markSeen,
-  remove,
-};

@@ -3,7 +3,7 @@ import { updateCouponSchema } from "@/validators/coupon";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
 import validateObjectId from "@/utils/validateObjectId";
-import couponService from "@/services/server/admin/coupon";
+import * as couponService from "@/services/server/admin/coupon";
 import { validationError, jsonError, handleRouteError, respond } from "@/utils/apiResponse";
 
 const guard = async (params: Promise<{ id: string }>) => {

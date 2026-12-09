@@ -3,7 +3,7 @@ import { updateContactSchema, answerContactSchema } from "@/validators/contact";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
 import validateObjectId from "@/utils/validateObjectId";
-import contactService from "@/services/server/admin/contact";
+import * as contactService from "@/services/server/admin/contact";
 import { validationError, jsonError, handleRouteError, respond } from "@/utils/apiResponse";
 
 const guard = async (params: Promise<{ id: string }>) => {

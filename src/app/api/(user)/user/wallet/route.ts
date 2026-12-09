@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import walletService from "@/services/server/user/wallet";
+import * as walletService from "@/services/server/user/wallet";
 import { authUser } from "@/utils/auth/authGuard";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 

@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import crypto from "crypto";
 import axios from "axios";
 import bcrypt from "bcryptjs";
@@ -9,14 +8,14 @@ export const OTP_TTL_SECONDS = 120;
 export const OTP_RESEND_SECONDS = 60;
 const MAX_VERIFY_ATTEMPTS = 5;
 
-const otpKey = (phone) => `otp:${phone}`;
-const attemptsKey = (phone) => `otp:attempts:${phone}`;
-const cooldownKey = (phone) => `otp:cooldown:${phone}`;
+const otpKey = (phone: string) => `otp:${phone}`;
+const attemptsKey = (phone: string) => `otp:attempts:${phone}`;
+const cooldownKey = (phone: string) => `otp:cooldown:${phone}`;
 
-const formatSeconds = (total) =>
+const formatSeconds = (total: number) =>
   `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 
-const sendSms = async (phone, code) => {
+const sendSms = async (phone: string, code: number) => {
   if (process.env.NODE_ENV !== "production" && !process.env.SMS_USER) {
     logger.info(`[DEV OTP] ${phone}: ${code}`);
     return;
@@ -37,7 +36,7 @@ const sendSms = async (phone, code) => {
   );
 };
 
-export const sendOtp = async (phone) => {
+export const sendOtp = async (phone: string) => {
   const cooldown = await redisClient.ttl(cooldownKey(phone));
   if (cooldown > 0) {
     const remainingTime = formatSeconds(cooldown);
@@ -49,7 +48,7 @@ export const sendOtp = async (phone) => {
   try {
     await sendSms(phone, code);
   } catch (error) {
-    logger.error(`SMS service error: ${error.message}`);
+    logger.error(`SMS service error: ${error instanceof Error ? error.message : String(error)}`);
     return { success: false as const, status: 502, message: "SMS service failed" };
   }
 
@@ -64,7 +63,7 @@ export const sendOtp = async (phone) => {
   };
 };
 
-export const verifyOtp = async (phone, code) => {
+export const verifyOtp = async (phone: string, code: string | number) => {
   const savedHash = await redisClient.get(otpKey(phone));
   if (!savedHash) {
     return { success: false as const, status: 410, message: "Code expired. Request a new one." };

@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import UsersTable from "@/components/template/p-admin/users/usersTable";
-import userService from "@/services/server/admin/user";
+import * as userService from "@/services/server/admin/user";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { toInitialPage } from "@/utils/initialPage";

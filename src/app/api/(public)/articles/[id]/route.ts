@@ -1,6 +1,6 @@
 import connectToDB from "@/configs/db";
 import validateObjectId from "@/utils/validateObjectId";
-import articleService from "@/services/server/public/article";
+import * as articleService from "@/services/server/public/article";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

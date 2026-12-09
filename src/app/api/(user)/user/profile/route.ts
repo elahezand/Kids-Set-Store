@@ -1,7 +1,6 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
 import { cookies } from "next/headers";
-import profileService from "@/services/server/user/profile";
+import * as profileService from "@/services/server/user/profile";
 import { authUser } from "@/utils/auth/authGuard";
 import { verifyToken } from "@/utils/auth";
 import { formDataToObject, fromService, handleRouteError, jsonError } from "@/utils/apiResponse";

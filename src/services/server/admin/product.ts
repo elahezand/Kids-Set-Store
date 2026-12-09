@@ -1,22 +1,30 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { z } from "zod";
+import type { Types } from "mongoose";
+import type { CategoryDetail, CategoryFilter } from "@/types/category";
+import type { createProductSchema, updateProductSchema } from "@/validators/product";
 import Product from "@/model/product";
-import { paginateList, listLimit } from "@/utils/listQuery";
-import { buildProductFilters } from "@/utils/helper";
+import { paginateList, listLimit, type ListQuery } from "@/utils/listQuery";
+import { buildProductFilters } from "@/utils/productFilters";
 import invalidateCache from "@/utils/cache";
 import { PROTECTED_FIELDS } from "@/services/server/shared/product";
 import { isValidObjectId } from "mongoose";
-import categoryService from "@/services/server/public/category";
+import * as categoryService from "@/services/server/public/category";
 import { calcFinalPrice } from "@/utils/pricing";
 import { CATEGORY_LOCKED_ATTRIBUTES, VARIANT_FILTER_SLUGS } from "@/validators/product";
 
-const attributeOf = (variant, key) =>
+type Specs = Map<string, string> | Record<string, string>;
+type CheckedVariant = { attributes?: Specs; finalPrice?: number | null; price?: number; discount?: number; sku?: string };
+type CategoryCheck = { categoryPath?: (string | Types.ObjectId | { _id: unknown })[]; variants?: CheckedVariant[]; specs?: Specs };
+type UploadedImage = { filename: string };
+
+const attributeOf = (variant: CheckedVariant, key: string) =>
   variant?.attributes instanceof Map ? variant.attributes.get(key) : variant?.attributes?.[key];
 
-const fail422 = (message) => ({ success: false, status: 422, message });
+const fail422 = (message: string) => ({ success: false as const, status: 422, message });
 
-const specOf = (specs, key) => (specs instanceof Map ? specs.get(key) : specs?.[key]);
+const specOf = (specs: Specs, key: string) => (specs instanceof Map ? specs.get(key) : specs?.[key]);
 
-const checkProductAgainstCategory = async ({ categoryPath = [], variants = [], specs = {} }) => {
+const checkProductAgainstCategory = async ({ categoryPath = [], variants = [], specs = {} }: CategoryCheck) => {
   for (const variant of variants) {
     if (variant.finalPrice === undefined) continue;
     const expected = calcFinalPrice(variant.price, variant.discount);
@@ -28,16 +36,16 @@ const checkProductAgainstCategory = async ({ categoryPath = [], variants = [], s
   const deepest = categoryPath[categoryPath.length - 1];
   if (!deepest) return null;
 
-  const category = await categoryService.getCategoryById(String(deepest?._id ?? deepest));
+  const category = await categoryService.getCategoryById(String(typeof deepest === "object" && "_id" in deepest ? deepest._id ?? deepest : deepest));
   if (!category) return fail422("The chosen category doesn't exist");
 
   return matchCategory(category, { variants, specs });
 };
 
-const matchCategory = (category, { variants = [], specs = {} }) => {
+const matchCategory = (category: Pick<CategoryDetail, "title" | "filters">, { variants = [], specs = {} }: CategoryCheck) => {
   const filters = category.filters || [];
-  const isChoice = (f) => ["select", "radio"].includes(f.type) && f.options?.length;
-  const hasOption = (f, value) => f.options.some((o) => String(o.value).toLowerCase() === String(value).toLowerCase());
+  const isChoice = (f: CategoryFilter) => ["select", "radio"].includes(f.type) && f.options?.length;
+  const hasOption = (f: CategoryFilter, value: unknown) => f.options.some((o) => String(o.value).toLowerCase() === String(value).toLowerCase());
 
   for (const slug of CATEGORY_LOCKED_ATTRIBUTES) {
     const filter = filters.find((f) => String(f.slug).toLowerCase() === slug && isChoice(f));
@@ -70,13 +78,13 @@ const matchCategory = (category, { variants = [], specs = {} }) => {
   return null;
 };
 
-const EDITABLE_PRODUCT_STATUSES = ["draft", "active", "inactive"];
+const EDITABLE_PRODUCT_STATUSES = ["draft", "active", "inactive"] as const;
 
-const uploadedPaths = (files = []) => files.map((f) => `/products/images/${f.filename}`);
+const uploadedPaths = (files: UploadedImage[] = []) => files.map((f) => `/products/images/${f.filename}`);
 
-const pickProductStatus = (status) => (EDITABLE_PRODUCT_STATUSES.includes(status) ? status : undefined);
+const pickProductStatus = (status: string | undefined) => EDITABLE_PRODUCT_STATUSES.find((candidate) => candidate === status);
 
-const getAllProductsAdmin = async (query = {}) => {
+const getAllProductsAdmin = async (query: ListQuery = {}) => {
   const filters = await buildProductFilters(query, {
     isAdmin: true,
   });
@@ -92,7 +100,7 @@ const getAllProductsAdmin = async (query = {}) => {
   });
 };
 
-const changeStatus = async (id, status) => {
+const changeStatus = async (id: string, status: string) => {
   if (!isValidObjectId(id)) {
     return {
       success: false as const,
@@ -121,7 +129,7 @@ const changeStatus = async (id, status) => {
   };
 };
 
-const createStoreProduct = async (data, files = []) => {
+const createStoreProduct = async (data: z.output<typeof createProductSchema>, files: UploadedImage[] = []) => {
   const categoryError = await checkProductAgainstCategory(data);
   if (categoryError) return categoryError;
 
@@ -143,7 +151,7 @@ const createStoreProduct = async (data, files = []) => {
   };
 };
 
-const updateProduct = async (id, data, files = []) => {
+const updateProduct = async (id: string, data: z.output<typeof updateProductSchema>, files: UploadedImage[] = []) => {
   if (!isValidObjectId(id)) {
     return {
       success: false as const,
@@ -171,7 +179,7 @@ const updateProduct = async (id, data, files = []) => {
     if (categoryError) return categoryError;
   }
 
-  const updateData = {
+  const updateData: Record<string, unknown> = {
     ...data,
   };
 
@@ -204,7 +212,7 @@ const updateProduct = async (id, data, files = []) => {
   };
 };
 
-const deleteProduct = async (id) => {
+const deleteProduct = async (id: string) => {
   if (!isValidObjectId(id)) {
     return {
       success: false as const,
@@ -234,7 +242,7 @@ const deleteProduct = async (id) => {
   };
 };
 
-const getProductPreview = async (id) => {
+const getProductPreview = async (id: string) => {
   if (!isValidObjectId(id)) {
     return {
       success: false as const,
@@ -264,15 +272,6 @@ const getProductPreview = async (id) => {
 
 export {
   matchCategory,
-  createStoreProduct,
-  updateProduct,
-  deleteProduct,
-  getProductPreview,
-  getAllProductsAdmin,
-  changeStatus,
-};
-
-export default {
   createStoreProduct,
   updateProduct,
   deleteProduct,

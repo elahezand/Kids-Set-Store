@@ -1,11 +1,18 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
 import Notification from "@/model/notification";
 import { notifyUser, NOTIFY_LINKS } from "@/utils/notify";
 import logger from "@/utils/logger";
 
 const TIME_ZONE = process.env.APP_TIMEZONE || "Asia/Tehran";
 
-const formatArrival = (date) =>
+type DeliveryOrder = {
+  _id: string | Types.ObjectId;
+  user: Parameters<typeof notifyUser>[0];
+  expectedDeliveryAt?: Date | string | null;
+  trackingCode?: string | null;
+};
+
+const formatArrival = (date: Date | string | number) =>
   new Intl.DateTimeFormat("en-US", {
     timeZone: TIME_ZONE,
     weekday: "short",
@@ -18,11 +25,11 @@ const formatArrival = (date) =>
     .format(new Date(date))
     .replace(/, (\d{2}:\d{2})$/, " at $1");
 
-const shortId = (order) => String(order._id).slice(-6).toUpperCase();
+const shortId = (order: Pick<DeliveryOrder, "_id">) => String(order._id).slice(-6).toUpperCase();
 
 const DEDUPE_MS = 2 * 60 * 1000;
 
-const sendOnce = async (userId, msg, opts) => {
+const sendOnce = async (userId: DeliveryOrder["user"], msg: string, opts: Parameters<typeof notifyUser>[2]) => {
   try {
     const recent = await Notification.exists({
       user: userId,
@@ -40,7 +47,7 @@ const sendOnce = async (userId, msg, opts) => {
   await notifyUser(userId, msg, opts);
 };
 
-const notifyOrderShipped = async (order) => {
+const notifyOrderShipped = async (order: DeliveryOrder) => {
   const eta = order.expectedDeliveryAt;
   const tracking = order.trackingCode;
 
@@ -58,7 +65,7 @@ const notifyOrderShipped = async (order) => {
   });
 };
 
-const notifyDeliveryUpdated = async (order) => {
+const notifyDeliveryUpdated = async (order: DeliveryOrder) => {
   const eta = order.expectedDeliveryAt;
 
   if (!eta) return;
@@ -72,9 +79,3 @@ const notifyDeliveryUpdated = async (order) => {
 };
 
 export { notifyOrderShipped, notifyDeliveryUpdated, formatArrival };
-
-export default {
-  notifyOrderShipped,
-  notifyDeliveryUpdated,
-  formatArrival,
-};

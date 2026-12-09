@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import DepartmentsManager from "@/components/template/p-admin/departments/departmentsManager";
-import departmentService from "@/services/server/admin/department";
+import * as departmentService from "@/services/server/admin/department";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { toPlain } from "@/utils/format";
 import type { Metadata } from "next";

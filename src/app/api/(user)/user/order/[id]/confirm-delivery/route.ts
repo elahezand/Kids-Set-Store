@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import orderService from "@/services/server/user/order";
+import * as orderService from "@/services/server/user/order";
 import { authUser } from "@/utils/auth/authGuard";
 import validateObjectId from "@/utils/validateObjectId";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";

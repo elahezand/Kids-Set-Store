@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import favoriteService from "@/services/server/user/favorite";
+import * as favoriteService from "@/services/server/user/favorite";
 import { authUser } from "@/utils/auth/authGuard";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 import validateObjectId from "@/utils/validateObjectId";

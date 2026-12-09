@@ -1,12 +1,15 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import Coupon from "@/model/coupon";
+import type { CartItem, EntityId } from "@/utils/helper";
 import Cart from "@/model/cart";
 
 import { mergeCartItems, calculateCartTotals, itemKey } from "@/utils/helper";
 
 import { toStoredItem, getCouponProblemForUser, buildCartView, preserveCartLines, cartRevisionFilter, unlockedCart } from "@/services/server/shared/cart";
 
-const findUsableCoupon = async (code, userId, items) => {
+type ActiveCart = Parameters<typeof buildCartView>[0] & { lockedUntil?: Date | null; init: (data: object) => unknown };
+type CartUpdate = { items?: CartItem[]; syncItems?: CartItem[]; quantityChange?: { itemId: EntityId; quantity: number }; removeCoupon?: boolean; couponCode?: string };
+
+const findUsableCoupon = async (code: string, userId: EntityId, items: CartItem[]) => {
   const couponDoc = await Coupon.findOne({
     code: String(code).trim().toUpperCase(),
   });
@@ -25,7 +28,7 @@ const findUsableCoupon = async (code, userId, items) => {
   return { success: true as const, data: couponDoc };
 };
 
-const getOrCreateActiveCart = async (userId) => {
+const getOrCreateActiveCart = async (userId: EntityId): Promise<ActiveCart> => {
   try {
     return await Cart.findOneAndUpdate(
       { user: userId, status: "active" },
@@ -41,15 +44,16 @@ const getOrCreateActiveCart = async (userId) => {
       { returnDocument: "after", upsert: true, timestamps: false }
     );
   } catch (err) {
-    if (err?.code === 11000) {
-      return Cart.findOne({ user: userId, status: "active" });
+    if (typeof err === "object" && err !== null && "code" in err && err.code === 11000) {
+      const existing = await Cart.findOne({ user: userId, status: "active" });
+      if (existing) return existing;
     }
 
     throw err;
   }
 };
 
-const saveActiveCart = async (cart) => {
+const saveActiveCart = async (cart: ActiveCart) => {
   const updated = await Cart.findOneAndUpdate(
     { _id: cart._id, status: "active", revision: cartRevisionFilter(cart.revision), ...unlockedCart() },
     { $set: { items: cart.items.map(toStoredItem), coupon: cart.coupon, discountCode: cart.discountCode }, $inc: { revision: 1 } },
@@ -60,13 +64,13 @@ const saveActiveCart = async (cart) => {
   return true;
 };
 
-const getUserCart = async (userId) => {
+const getUserCart = async (userId: EntityId) => {
   const cart = await getOrCreateActiveCart(userId);
 
   return await buildCartView(cart);
 };
 
-const addToCart = async (userId, rawItems) => {
+const addToCart = async (userId: EntityId, rawItems: CartItem[]) => {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     return {
       success: false as const,
@@ -111,9 +115,9 @@ const addToCart = async (userId, rawItems) => {
   };
 };
 
-const matchesItem = (item, itemId) => String(item.variantId ?? item.productId) === String(itemId);
+const matchesItem = (item: CartItem, itemId: EntityId) => String(item.variantId ?? item.productId) === String(itemId);
 
-const removeFromCart = async (userId, itemId) => {
+const removeFromCart = async (userId: EntityId, itemId: EntityId) => {
   const cart = await getOrCreateActiveCart(userId);
 
   const beforeCount = cart.items.length;
@@ -138,7 +142,7 @@ const removeFromCart = async (userId, itemId) => {
   };
 };
 
-const updateCart = async (userId, data) => {
+const updateCart = async (userId: EntityId, data: CartUpdate) => {
   const cart = await getOrCreateActiveCart(userId);
 
   if (data.quantityChange) {
@@ -156,7 +160,7 @@ const updateCart = async (userId, data) => {
   }
 
   if (data.syncItems) {
-    const merged = new Map(cart.items.map((item) => [itemKey(item), toStoredItem(item)]));
+    const merged = new Map<string, CartItem>(cart.items.map((item) => [itemKey(item), toStoredItem(item)]));
     for (const item of data.syncItems) {
       const key = itemKey(item);
       merged.set(key, { ...merged.get(key), ...item });
@@ -204,18 +208,12 @@ const updateCart = async (userId, data) => {
     }),
   };
 };
-const clearCart = async (userId) => {
+const clearCart = async (userId: EntityId) => {
   await Cart.updateOne({ user: userId, status: "active", ...unlockedCart() }, { $set: { items: [], coupon: null, discountCode: null }, $inc: { revision: 1 } });
 
   return { success: true as const };
 };
 
-export default {
-  getUserCart,
-  addToCart,
-  removeFromCart,
-  updateCart,
-  sync: (userId, items) => updateCart(userId, { syncItems: items }),
-  setQuantity: (userId, itemId, quantity) => updateCart(userId, { quantityChange: { itemId, quantity } }),
-  clearCart,
-};
+const sync = (userId: EntityId, items: CartItem[]) => updateCart(userId, { syncItems: items });
+const setQuantity = (userId: EntityId, itemId: EntityId, quantity: number) => updateCart(userId, { quantityChange: { itemId, quantity } });
+export { getUserCart, addToCart, removeFromCart, updateCart, sync, setQuantity, clearCart };

@@ -4,7 +4,7 @@ import { authAdmin } from "@/utils/auth/authGuard";
 import validateObjectId from "@/utils/validateObjectId";
 import validate from "@/utils/validate";
 
-import articleService from "@/services/server/admin/article";
+import * as articleService from "@/services/server/admin/article";
 
 import { handleRouteError, jsonError, validationError, respond } from "@/utils/apiResponse";
 

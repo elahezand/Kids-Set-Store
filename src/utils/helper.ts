@@ -1,168 +1,62 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import mongoose from "mongoose";
-import Category from "@/model/category";
-import AppError from "@/utils/AppError";
 import Product from "@/model/product";
 import logger from "@/utils/logger";
 import { round2, shippingCostFor, formatMoney } from "@/utils/pricing";
-import { dateRangeFilter } from "@/utils/listQuery";
-import paginate from "@/utils/paginate";
-const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
-
-function escapeRegex(text) {
-  return String(text).replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
-}
-
-function normalizeSearchText(str) {
-  return String(str ?? "")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[-'']/g, "")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-const looseWordRegex = (word) => new RegExp(word.split("").map(escapeRegex).join("[^a-z0-9]*"), "i");
-
-const exactAny = (raw) => {
-  const regexes = String(raw)
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean)
-    .slice(0, 10)
-    .map((value) => new RegExp(`^${escapeRegex(value.slice(0, 50))}$`, "i"));
-
-  if (!regexes.length) return null;
-  return regexes.length === 1 ? regexes[0] : { $in: regexes };
+export type EntityId = string | mongoose.Types.ObjectId;
+type IdReference = EntityId | { _id?: EntityId } | null;
+export type CartItem = {
+  _id?: EntityId;
+  productId?: IdReference;
+  variantId?: IdReference;
+  quantity?: number | string;
+  toObject?: () => CartItem;
+};
+type Variant = {
+  _id?: EntityId;
+  attributes?: Map<string, string> | Record<string, string> | null;
+  sku?: string;
+  price?: number;
+  stock?: number;
+};
+type SellableProduct = {
+  _id: EntityId;
+  title: string;
+  slug?: string;
+  images?: string[];
+  price?: number;
+  minPrice?: number;
+  stock?: number;
+  status: string;
+  variants?: Variant[] & { id?: (id: EntityId) => Variant | null };
+};
+export type CartCoupon = {
+  isActive?: boolean;
+  startsAt?: Date | null;
+  expiresAt?: Date | null;
+  usageLimit?: number | null;
+  usedCount: number;
+  minOrderAmount?: number;
+  type: string;
+  amount?: number;
+  maxDiscount?: number | null;
 };
 
-const MAX_SEARCH_WORDS = 5;
+const referenceId = (value: IdReference | undefined) =>
+  (value && typeof value === "object" && "_id" in value ? value._id : undefined) || value;
 
-async function buildProductFilters(query, { isAdmin = false } = {}) {
-  const filters = {};
-  const andConditions = [];
+const isValidId = (id: string) => mongoose.Types.ObjectId.isValid(id);
 
-  if (isAdmin) {
-    filters.status = query.status && query.status !== "all" ? query.status : { $ne: "deleted" };
-  } else {
-    filters.status = "active";
-  }
+const itemKey = (item: CartItem) =>
+  `${String(referenceId(item.productId) || "")}::${String(referenceId(item.variantId) || "")}`;
 
-  if (query.hasPhoto === "true") {
-    filters["images.0"] = { $exists: true };
-  }
-
-  if (query.sku) {
-    filters["variants.sku"] = String(query.sku).trim();
-  }
-
-  if (query.category) {
-    const categoryDoc = await Category.findOne({
-      slug: String(query.category).trim().toLowerCase(),
-    })
-      .select("_id")
-      .lean();
-
-    filters.categoryPath = categoryDoc ? categoryDoc._id : null;
-  } else if (query.categoryId && isValidId(query.categoryId)) {
-    filters.categoryPath = new mongoose.Types.ObjectId(query.categoryId);
-  }
-
-  const priceFilter = {};
-
-  if (query.price) {
-    const priceStr = String(query.price);
-    if (priceStr.includes("-")) {
-      const [minStr, maxStr] = priceStr.split("-");
-      if (minStr !== "" && !isNaN(Number(minStr))) priceFilter.$gte = Number(minStr);
-      if (maxStr !== "" && !isNaN(Number(maxStr))) priceFilter.$lte = Number(maxStr);
-    } else if (!isNaN(Number(priceStr))) {
-      filters.minPrice = Number(priceStr);
-    }
-  }
-  if (query.min !== undefined && query.min !== "" && !isNaN(Number(query.min))) {
-    priceFilter.$gte = Number(query.min);
-  }
-  if (query.max !== undefined && query.max !== "" && !isNaN(Number(query.max))) {
-    priceFilter.$lte = Number(query.max);
-  }
-  if (Object.keys(priceFilter).length) filters.minPrice = priceFilter;
-
-  if (query.tags) {
-    const tagsArray = String(query.tags)
-      .split(",")
-      .map((t) => t.trim().toLowerCase())
-      .filter(Boolean);
-    if (tagsArray.length > 0) filters.tags = { $in: tagsArray };
-  }
-
-  if (query.rating) {
-    const minRating = Number(query.rating);
-    if (!isNaN(minRating)) filters["metrics.score"] = { $gte: minRating };
-  }
-
-  const variantMatch = {};
-  for (const key of ["size", "color"]) {
-    if (query[key]) {
-      const match = exactAny(query[key]);
-      if (match) variantMatch[`attributes.${key}`] = match;
-    }
-  }
-  if (query.inStock === "true") variantMatch.stock = { $gt: 0 };
-  if (query.onSale === "true") variantMatch.discount = { $gt: 0 };
-  if (Object.keys(variantMatch).length) {
-    filters.variants = { $elemMatch: variantMatch };
-  }
-
-  const specs = {};
-  if (query.material) specs.material = query.material;
-
-  if (query.filter) {
-    let parsedFilter;
-    try {
-      parsedFilter = JSON.parse(query.filter);
-    } catch {
-      throw new AppError(400, "Invalid 'filter' query parameter: must be valid JSON");
-    }
-    if (parsedFilter && typeof parsedFilter === "object") Object.assign(specs, parsedFilter);
-  }
-
-  for (const [key, value] of Object.entries(specs)) {
-    if (!/^[a-z0-9_-]{1,40}$/i.test(key)) continue;
-    const match = exactAny(Array.isArray(value) ? value.join(",") : value);
-    if (match) filters[`specs.${key}`] = match;
-  }
-
-  if (query.q) {
-    const allWords = normalizeSearchText(query.q).slice(0, 100).split(" ").filter(Boolean);
-    const longWords = allWords.filter((word) => word.length > 1);
-    const words = (longWords.length ? longWords : allWords).slice(0, MAX_SEARCH_WORDS);
-
-    for (const word of words) {
-      const regex = looseWordRegex(word);
-      andConditions.push({ $or: [{ title: regex }, { tags: regex }] });
-    }
-  }
-
-  Object.assign(filters, dateRangeFilter(query, "createdAt"));
-
-  if (andConditions.length > 0) filters.$and = andConditions;
-
-  return filters;
-}
-const itemKey = (item) =>
-  `${String(item.productId?._id || item.productId || "")}::${String(item.variantId?._id || item.variantId || "")}`;
-
-const findVariant = (product, variantId) => {
+const findVariant = (product: SellableProduct, variantId?: EntityId | null) => {
   if (!variantId || !product?.variants?.length) return null;
   return typeof product.variants.id === "function"
     ? product.variants.id(variantId)
     : product.variants.find((v) => String(v._id) === String(variantId)) || null;
 };
 
-const getVariantSnapshot = (product, variantId) => {
+const getVariantSnapshot = (product: SellableProduct, variantId?: EntityId | null) => {
   const variant = findVariant(product, variantId);
   if (!variant) return null;
   const attributes =
@@ -170,15 +64,15 @@ const getVariantSnapshot = (product, variantId) => {
   return { attributes, sku: variant.sku };
 };
 
-const productInfoOf = (product) => ({
+const productInfoOf = (product: SellableProduct) => ({
   _id: product._id,
   title: product.title,
   slug: product.slug,
   images: product.images || [],
 });
 
-const getSellable = (product, variantId) => {
-  const hasVariants = product.variants?.length > 0;
+const getSellable = (product: SellableProduct, variantId?: EntityId | null) => {
+  const hasVariants = Boolean(product.variants?.length);
 
   if (!hasVariants) {
     return {
@@ -197,12 +91,12 @@ const getSellable = (product, variantId) => {
   return {
     variantId,
     price: Number(variant.price),
-    stock: variant.stock,
+    stock: Number(variant.stock),
     snapshot: getVariantSnapshot(product, variantId),
   };
 };
 
-const getCouponProblem = (couponDoc, { subtotal = null } = {}) => {
+const getCouponProblem = (couponDoc: CartCoupon | null | undefined, { subtotal = null }: { subtotal?: number | null } = {}) => {
   if (!couponDoc) return "Coupon not found";
   const now = new Date();
   if (!couponDoc.isActive) return "Coupon is inactive";
@@ -217,7 +111,7 @@ const getCouponProblem = (couponDoc, { subtotal = null } = {}) => {
   return null;
 };
 
-const calcCouponDiscount = (couponDoc, subtotal) => {
+const calcCouponDiscount = (couponDoc: CartCoupon | null | undefined, subtotal: number) => {
   if (!couponDoc || getCouponProblem(couponDoc, { subtotal })) return 0;
   let discount = 0;
   if (couponDoc.type === "percent") {
@@ -229,14 +123,14 @@ const calcCouponDiscount = (couponDoc, subtotal) => {
   return round2(Math.min(discount, subtotal));
 };
 
-const mergeCartItems = (currentItems, newItems) => {
+const mergeCartItems = (currentItems: readonly CartItem[], newItems?: readonly CartItem[] | null) => {
   const merged = currentItems.map((item) => {
     const plainItem = item.toObject?.() ?? item;
 
     return {
       ...plainItem,
-      productId: plainItem.productId?._id || plainItem.productId,
-      variantId: plainItem.variantId?._id || plainItem.variantId || null,
+      productId: referenceId(plainItem.productId),
+      variantId: referenceId(plainItem.variantId) || null,
     };
   });
 
@@ -244,9 +138,9 @@ const mergeCartItems = (currentItems, newItems) => {
     const newItem = rawItem.toObject?.() ?? rawItem;
 
     const normalized = {
-      productId: newItem.productId?._id || newItem.productId,
+      productId: referenceId(newItem.productId),
 
-      variantId: newItem.variantId?._id || newItem.variantId || null,
+      variantId: referenceId(newItem.variantId) || null,
 
       quantity: Math.max(Number(newItem.quantity) || 1, 1),
     };
@@ -263,14 +157,14 @@ const mergeCartItems = (currentItems, newItems) => {
   return merged;
 };
 
-const resolveItemVariants = async (rawItems, session) => {
+const resolveItemVariants = async (rawItems: readonly CartItem[] | null | undefined, session?: mongoose.ClientSession | null) => {
   const normalized = (rawItems || []).map((item) => {
     const plainItem = item.toObject?.() ?? item;
 
     return {
       ...plainItem,
-      productId: plainItem.productId?._id || plainItem.productId,
-      variantId: plainItem.variantId?._id || plainItem.variantId || null,
+      productId: referenceId(plainItem.productId),
+      variantId: referenceId(plainItem.variantId) || null,
       quantity: Number(plainItem.quantity) || 1,
     };
   });
@@ -290,7 +184,7 @@ const resolveItemVariants = async (rawItems, session) => {
     _id: { $in: needIds },
   }).select("variants._id").session(session ?? null);
 
-  const singleVariant = new Map();
+  const singleVariant = new Map<string, EntityId>();
 
   for (const product of products) {
     if (product.variants?.length === 1) {
@@ -308,7 +202,7 @@ const resolveItemVariants = async (rawItems, session) => {
   );
 };
 
-const calculateCartTotals = async (rawItems, couponDoc = null, shippingCost = null, session) => {
+const calculateCartTotals = async (rawItems: readonly CartItem[] | null | undefined, couponDoc: CartCoupon | null = null, shippingCost: number | null = null, session?: mongoose.ClientSession | null) => {
   const normalizedItems = [];
   const skippedItems = [];
   let subtotal = 0;
@@ -350,7 +244,7 @@ const calculateCartTotals = async (rawItems, couponDoc = null, shippingCost = nu
       continue;
     }
 
-    const sellable = getSellable(product, item.variantId);
+    const sellable = getSellable(product, typeof item.variantId === "string" || item.variantId instanceof mongoose.Types.ObjectId ? item.variantId : null);
 
     if (sellable.problem) {
       skippedItems.push({
@@ -362,6 +256,7 @@ const calculateCartTotals = async (rawItems, couponDoc = null, shippingCost = nu
     }
 
     const { price, stock, snapshot } = sellable;
+    const quantity = Number(item.quantity);
 
     const ref = {
       productId: item.productId,
@@ -377,12 +272,12 @@ const calculateCartTotals = async (rawItems, couponDoc = null, shippingCost = nu
       continue;
     }
 
-    if (stock < item.quantity) {
+    if (stock < quantity) {
       skippedItems.push({
         ...ref,
         reason: "insufficient_stock",
         stock,
-        requested: item.quantity,
+        requested: quantity,
       });
       continue;
     }
@@ -398,12 +293,12 @@ const calculateCartTotals = async (rawItems, couponDoc = null, shippingCost = nu
     const discount = 0;
     const finalPrice = price;
 
-    subtotal += finalPrice * item.quantity;
+    subtotal += finalPrice * quantity;
 
     normalizedItems.push({
       productId: product._id,
       variantId: sellable.variantId,
-      quantity: item.quantity,
+      quantity,
       price,
       discount,
       finalPrice,
@@ -435,22 +330,6 @@ const calculateCartTotals = async (rawItems, couponDoc = null, shippingCost = nu
   };
 };
 export {
-  paginate,
-  buildProductFilters,
-  escapeRegex,
-  normalizeSearchText,
-  mergeCartItems,
-  calculateCartTotals,
-  resolveItemVariants,
-  itemKey,
-  getCouponProblem,
-};
-
-export default {
-  paginate,
-  buildProductFilters,
-  escapeRegex,
-  normalizeSearchText,
   mergeCartItems,
   calculateCartTotals,
   resolveItemVariants,

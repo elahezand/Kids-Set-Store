@@ -1,10 +1,13 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { CategoryDetail, CategoryNode } from "@/types/category";
+import type { Types } from "mongoose";
 import Category from "@/model/category";
 import { remember, CACHE_KEYS } from "@/utils/cache";
 
-const titleOf = (c) => c.title ?? c.name ?? "";
+type CategoryRow = CategoryDetail & { parentId?: unknown; icon?: { svgCode?: string } };
 
-const toNode = (category, children = []) => ({
+const titleOf = (c: Pick<CategoryDetail, "title" | "name">) => c.title ?? c.name ?? "";
+
+const toNode = (category: CategoryRow, children: CategoryNode[] = []): CategoryNode => ({
   id: String(category._id),
   title: titleOf(category),
   name: titleOf(category),
@@ -14,20 +17,21 @@ const toNode = (category, children = []) => ({
   children,
 });
 
-const buildTree = (items) => {
+const buildTree = (items: CategoryRow[]) => {
   const ids = new Set(items.map((item) => String(item._id)));
-  const byParent = new Map();
+  const byParent = new Map<string, CategoryRow[]>();
 
   for (const item of items) {
     const parentId = item.parentId ? String(item.parentId) : null;
     const key = parentId && ids.has(parentId) ? parentId : "root";
 
-    if (!byParent.has(key)) byParent.set(key, []);
-    byParent.get(key).push(item);
+    const siblings = byParent.get(key) ?? [];
+    siblings.push(item);
+    byParent.set(key, siblings);
   }
 
   const visited = new Set();
-  const build = (key) =>
+  const build = (key: string): CategoryNode[] =>
     (byParent.get(key) || [])
       .filter((item) => !visited.has(String(item._id)))
       .map((item) => {
@@ -48,7 +52,7 @@ const loadCategoryTree = async () => {
   return buildTree(categories);
 };
 
-const withInheritedFilters = async (category) => {
+const withInheritedFilters = async (category: CategoryRow | null) => {
   if (!category) return null;
 
   let allFilters = [...(category.filters || [])];
@@ -78,7 +82,7 @@ const withInheritedFilters = async (category) => {
   };
 };
 
-const getCategoryById = async (id) => {
+const getCategoryById = async (id: string | Types.ObjectId) => {
   const category = await Category.findById(id).lean();
 
   if (!category) return null;
@@ -86,7 +90,7 @@ const getCategoryById = async (id) => {
   return withInheritedFilters(category);
 };
 
-const getCategoryBySlug = async (slug) => {
+const getCategoryBySlug = async (slug: string) => {
   if (!slug) return null;
 
   const category = await Category.findOne({
@@ -98,10 +102,6 @@ const getCategoryBySlug = async (slug) => {
   return withInheritedFilters(category);
 };
 
-const categoryService = {
-  getAllCategories,
-  getCategoryById,
-  getCategoryBySlug,
-};
 
-export default categoryService;
+
+export { getAllCategories, getCategoryById, getCategoryBySlug };

@@ -1,8 +1,8 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
 import Notification from "@/model/notification";
 import User from "@/model/user";
 
-const create = async (data) => {
+const create = async (data: { user: string | Types.ObjectId; msg: string; link?: string | null }) => {
   const recipient = await User.findById(data.user).select("_id role").lean();
 
   if (!recipient) {
@@ -34,7 +34,3 @@ const create = async (data) => {
 };
 
 export { create };
-
-export default {
-  create,
-};

@@ -19,8 +19,6 @@ const subscribe = async (email: string) => {
   };
 };
 
-const subscribeService = {
-  subscribe,
-};
 
-export default subscribeService;
+
+export { subscribe };

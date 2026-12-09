@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import CouponsTable from "@/components/template/p-admin/discounts/couponsTable";
-import couponService from "@/services/server/admin/coupon";
+import * as couponService from "@/services/server/admin/coupon";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { toInitialPage } from "@/utils/initialPage";
 import { requireAdmin } from "@/utils/auth/panelUser";

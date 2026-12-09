@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LuMail, LuPhone } from "react-icons/lu";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
-import infoService from "@/services/server/public/info";
+import * as infoService from "@/services/server/public/info";
 import { ROUTES } from "@/utils/constants";
 import type { Metadata } from "next";
 import type { SiteInfo } from "@/types";

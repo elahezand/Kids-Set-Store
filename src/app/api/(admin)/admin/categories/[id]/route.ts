@@ -3,7 +3,7 @@ import { updateCategorySchema } from "@/validators/category";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
 import validateObjectId from "@/utils/validateObjectId";
-import categoryService from "@/services/server/admin/category";
+import * as categoryService from "@/services/server/admin/category";
 import { validationError, jsonError, handleRouteError, respond } from "@/utils/apiResponse";
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {

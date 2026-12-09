@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import User from "@/model/user";
 import Product from "@/model/product";
 import Order from "@/model/order";
@@ -102,7 +101,8 @@ const getStatsTimeseries = async (days = 30) => {
     User.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: byDay, count: { $sum: 1 } } }]),
   ]);
 
-  const toMap = (rows, field) => new Map(rows.map((row) => [row._id, row[field]]));
+  const toMap = <Field extends string>(rows: ({ _id: string } & Record<Field, number>)[], field: Field) =>
+    new Map(rows.map((row) => [row._id, row[field]]));
   const orders = toMap(orderRows, "count");
   const revenue = toMap(revenueRows, "total");
   const users = toMap(userRows, "count");
@@ -122,5 +122,3 @@ const getStatsTimeseries = async (days = 30) => {
 };
 
 export { getDashboard, getStatsTimeseries };
-
-export default { getDashboard, getStatsTimeseries };

@@ -1,4 +1,4 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
 import Favorite from "@/model/favorite";
 import Ticket from "@/model/ticket";
 import Comment from "@/model/comment";
@@ -7,7 +7,7 @@ import "@/model/department";
 
 const RECENT_LIMIT = 4;
 
-const getDashboard = async (userId) => {
+const getDashboard = async (userId: string | Types.ObjectId) => {
   const [orders, tickets, comments, favorites, recentTickets, recentOrders] = await Promise.all([
     Order.countDocuments({ user: userId }),
     Ticket.countDocuments({ user: userId, parent: null }),
@@ -37,5 +37,3 @@ const getDashboard = async (userId) => {
 };
 
 export { getDashboard };
-
-export default { getDashboard };

@@ -3,7 +3,7 @@ import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
 
-import newsletterService from "@/services/server/admin/newsletter";
+import * as newsletterService from "@/services/server/admin/newsletter";
 
 import { handleRouteError, jsonError, validationError, respond } from "@/utils/apiResponse";
 

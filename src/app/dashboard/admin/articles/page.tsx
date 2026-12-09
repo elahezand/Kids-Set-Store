@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LuPlus } from "react-icons/lu";
 import PageHeader from "@/components/modules/panel/pageHeader";
 import ArticlesTable from "@/components/template/p-admin/articles/articlesTable";
-import articleService from "@/services/server/admin/article";
+import * as articleService from "@/services/server/admin/article";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { ROUTES } from "@/utils/constants";
 import { requireAdmin } from "@/utils/auth/panelUser";

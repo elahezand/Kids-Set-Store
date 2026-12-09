@@ -1,7 +1,7 @@
 import ShowFooter from "@/components/modules/main/footer/showFooter";
 import Navbar from "@/components/modules/main/navbar/navbar";
 import AosInit from "@/components/modules/ui/aosInit";
-import infoService from "@/services/server/public/info";
+import * as infoService from "@/services/server/public/info";
 import type { ReactNode } from "react";
 import type { SiteInfo } from "@/types";
 

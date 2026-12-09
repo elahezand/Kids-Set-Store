@@ -1,14 +1,16 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import Ticket from "@/model/ticket";
 import "@/model/department";
 import "@/model/subDepartment";
 
 const AUTHOR = { path: "user", select: "username email role" };
 
-const isAdminUser = (user) => [].concat(user?.role ?? []).includes("ADMIN");
+type TicketAuthor = { _id: string | Types.ObjectId; role?: string | string[] | null };
 
-const getTicketThread = async (id, { ownerId } = {}) => {
+const isAdminUser = (user: TicketAuthor) =>
+  Array.isArray(user.role) ? user.role.includes("ADMIN") : user.role === "ADMIN";
+
+const getTicketThread = async (id: string | Types.ObjectId, { ownerId }: { ownerId?: string | Types.ObjectId } = {}) => {
   if (!isValidObjectId(id)) {
     return { success: false as const, status: 400, message: "Invalid ticket id" };
   }
@@ -36,7 +38,7 @@ const getTicketThread = async (id, { ownerId } = {}) => {
   return { success: true as const, data: { ...ticket, children } };
 };
 
-const createAnswer = async (ticketId, author, content) => {
+const createAnswer = async (ticketId: string | Types.ObjectId, author: TicketAuthor, content: string) => {
   if (!isValidObjectId(ticketId)) {
     return { success: false as const, status: 400, message: "Invalid ticket id" };
   }
@@ -71,5 +73,3 @@ const createAnswer = async (ticketId, author, content) => {
 };
 
 export { getTicketThread, createAnswer };
-
-export default { getTicketThread, createAnswer };

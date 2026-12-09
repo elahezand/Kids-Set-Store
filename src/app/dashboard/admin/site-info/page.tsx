@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import SiteInfoForm from "@/components/template/p-admin/site-info/siteInfoForm";
-import infoService from "@/services/server/public/info";
+import * as infoService from "@/services/server/public/info";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { toPlain } from "@/utils/format";
 import type { Metadata } from "next";

@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import commentService from "@/services/server/user/comment";
+import * as commentService from "@/services/server/user/comment";
 import { authUser } from "@/utils/auth/authGuard";
 import validateObjectId from "@/utils/validateObjectId";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";

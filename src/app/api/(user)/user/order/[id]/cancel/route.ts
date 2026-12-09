@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import orderService from "@/services/server/user/order";
+import * as orderService from "@/services/server/user/order";
 import { authUser } from "@/utils/auth/authGuard";
 import { cancelOrderSchema } from "@/validators/order";
 import validateObjectId from "@/utils/validateObjectId";

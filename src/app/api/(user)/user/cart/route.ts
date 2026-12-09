@@ -1,10 +1,9 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
-import cartService from "@/services/server/user/cart";
+import * as cartService from "@/services/server/user/cart";
 import { authUser } from "@/utils/auth/authGuard";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
-const readBody = async (request) => {
+const readBody = async (request: Request) => {
   try {
     return await request.json();
   } catch {
@@ -47,7 +46,7 @@ export async function POST(request: Request) {
     const result = await cartService.addToCart(user._id, body.items);
 
     if (!result.success) {
-      return jsonError(result.message, result.status, result.details);
+      return jsonError(result.message, result.status, "details" in result ? result.details : undefined);
     }
 
     return respond({
@@ -78,7 +77,7 @@ export async function PATCH(request: Request) {
     });
 
     if (!result.success) {
-      return jsonError(result.message, result.status, result.details);
+      return jsonError(result.message, result.status, "details" in result ? result.details : undefined);
     }
 
     return respond({
@@ -112,7 +111,7 @@ export async function DELETE(request: Request) {
     const result = await cartService.removeFromCart(user._id, itemId);
 
     if (!result.success) {
-      return jsonError(result.message, result.status, result.details);
+      return jsonError(result.message, result.status, "details" in result ? result.details : undefined);
     }
 
     return respond({

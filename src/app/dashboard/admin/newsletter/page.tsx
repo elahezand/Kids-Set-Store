@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import SubscribersTable from "@/components/template/p-admin/newsletter/subscribersTable";
-import newsletterService from "@/services/server/admin/newsletter";
+import * as newsletterService from "@/services/server/admin/newsletter";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { toInitialPage } from "@/utils/initialPage";

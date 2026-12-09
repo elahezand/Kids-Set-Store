@@ -1,20 +1,22 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
+import type { z } from "zod";
+import type { createCategorySchema, updateCategorySchema } from "@/validators/category";
 import invalidateCache, { CACHE_KEYS } from "@/utils/cache";
 import Category from "@/model/category";
 import Product from "@/model/product";
-import slugify from "@/utils/slugify";
+import { slugify } from "@/utils/slugify";
 
 const MAX_DEPTH = 10;
 
-const isSelfOrDescendant = async (categoryId, targetId) => {
-  let currentId = targetId;
+const isSelfOrDescendant = async (categoryId: string | Types.ObjectId, targetId: string | Types.ObjectId) => {
+  let currentId: string | Types.ObjectId | null | undefined = targetId;
 
   for (let depth = 0; currentId && depth < MAX_DEPTH; depth++) {
     if (String(currentId) === String(categoryId)) {
       return true;
     }
 
-    const current = await Category.findById(currentId).select("parentId").lean();
+    const current: { parentId?: Types.ObjectId | string | null } | null = await Category.findById(currentId).select("parentId").lean();
 
     currentId = current?.parentId;
   }
@@ -22,7 +24,7 @@ const isSelfOrDescendant = async (categoryId, targetId) => {
   return false;
 };
 
-const createCategory = async (data) => {
+const createCategory = async (data: z.output<typeof createCategorySchema>) => {
   const { name, parentId, description } = data;
 
   const slug = slugify(data.slug || name);
@@ -89,7 +91,7 @@ const createCategory = async (data) => {
   };
 };
 
-const updateCategory = async (id, data) => {
+const updateCategory = async (id: string, data: z.output<typeof updateCategorySchema>) => {
   const category = await Category.findById(id);
 
   if (!category) {
@@ -201,7 +203,7 @@ const updateCategory = async (id, data) => {
   };
 };
 
-const deleteCategory = async (id) => {
+const deleteCategory = async (id: string) => {
   const [childrenCount, productsCount] = await Promise.all([
     Category.countDocuments({
       parentId: id,
@@ -274,8 +276,8 @@ const getAdminCategories = async () => {
 };
 
 const clearsCache =
-  (fn) =>
-  async (...args) => {
+  <Args extends unknown[], Result extends { success: boolean }>(fn: (...args: Args) => Promise<Result>) =>
+  async (...args: Args) => {
     const result = await fn(...args);
     if (result?.success !== false) await invalidateCache(CACHE_KEYS.categories);
     return result;
@@ -290,11 +292,4 @@ export {
   createCategoryCached as createCategory,
   deleteCategoryCached as deleteCategory,
   updateCategoryCached as updateCategory,
-};
-
-export default {
-  getAdminCategories,
-  createCategory: createCategoryCached,
-  deleteCategory: deleteCategoryCached,
-  updateCategory: updateCategoryCached,
 };

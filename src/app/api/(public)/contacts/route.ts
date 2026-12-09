@@ -1,6 +1,6 @@
 import connectToDB from "@/configs/db";
 import { getClientIp, rateLimit } from "@/utils/rateLimit";
-import contactService from "@/services/server/public/contact";
+import * as contactService from "@/services/server/public/contact";
 import { handleRouteError, validationError, respond } from "@/utils/apiResponse";
 import validate from "@/utils/validate";
 import { contactSchema } from "@/validators/contact";

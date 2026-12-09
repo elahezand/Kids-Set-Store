@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import infoService from "@/services/server/public/info";
+import * as infoService from "@/services/server/public/info";
 import { handleRouteError, respond } from "@/utils/apiResponse";
 
 export async function GET() {

@@ -4,7 +4,7 @@ import { LuArrowLeft } from "react-icons/lu";
 import PageHeader from "@/components/modules/panel/pageHeader";
 import TicketReplyForm from "@/components/modules/panel/ticketReplyForm";
 import TicketThread from "@/components/modules/panel/ticketThread";
-import ticketService from "@/services/server/user/ticket";
+import * as ticketService from "@/services/server/user/ticket";
 import { getPanelSession } from "@/utils/auth/panelUser";
 import { ROUTES } from "@/utils/constants";
 import { toPlain } from "@/utils/format";

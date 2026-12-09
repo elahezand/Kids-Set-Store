@@ -3,7 +3,7 @@ import connectToDB from "@/configs/db";
 import { hashPassword } from "@/utils/auth";
 import { isBanned } from "@/utils/auth/ban";
 import { userValidationSchema } from "@/validators/user";
-import sessionService from "@/services/server/shared/session";
+import * as sessionService from "@/services/server/shared/session";
 import validate from "@/utils/validate";
 import authCookies from "@/utils/auth/cookies";
 import { getClientIp, rateLimit } from "@/utils/rateLimit";

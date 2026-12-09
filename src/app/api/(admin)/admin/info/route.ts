@@ -3,7 +3,7 @@ import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
 
-import infoService from "@/services/server/admin/info";
+import * as infoService from "@/services/server/admin/info";
 
 import { handleRouteError, jsonError, validationError, respond } from "@/utils/apiResponse";
 
@@ -64,10 +64,6 @@ export async function PUT(request: Request) {
     }
 
     const serviceResult = await infoService.updateInfo(result.data);
-
-    if (!serviceResult.success) {
-      return jsonError(serviceResult.message, serviceResult.status);
-    }
 
     return respond({
       message: "Info updated successfully",

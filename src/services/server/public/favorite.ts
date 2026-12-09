@@ -52,8 +52,6 @@ const getPopularProducts = async (query: { limit?: string | number } = {}) => {
     })
     .filter(Boolean);
 };
-const favoriteService = {
-  getPopularProducts,
-};
 
-export default favoriteService;
+
+export { getPopularProducts };

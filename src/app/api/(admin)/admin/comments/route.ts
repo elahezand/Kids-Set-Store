@@ -1,7 +1,7 @@
 import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
-import commentService from "@/services/server/admin/comment";
+import * as commentService from "@/services/server/admin/comment";
 import { adminCommentsQuerySchema } from "@/validators/comment";
 import { handleRouteError, jsonError, paginated, validationError } from "@/utils/apiResponse";
 

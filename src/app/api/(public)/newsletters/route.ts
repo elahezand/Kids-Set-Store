@@ -1,6 +1,6 @@
 import connectToDB from "@/configs/db";
 import { getClientIp, rateLimit } from "@/utils/rateLimit";
-import newsletterService from "@/services/server/public/newsletter";
+import * as newsletterService from "@/services/server/public/newsletter";
 import validate from "@/utils/validate";
 import { handleRouteError, jsonError, validationError, respond } from "@/utils/apiResponse";
 import { newsletterSchema } from "@/validators/newsletter";

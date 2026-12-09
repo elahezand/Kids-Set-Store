@@ -27,9 +27,6 @@ const getSiteInfo = cache(async () => {
   }
 });
 
-const infoService = {
-  getInfo,
-  getSiteInfo,
-};
 
-export default infoService;
+
+export { getInfo, getSiteInfo };

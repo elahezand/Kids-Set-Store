@@ -1,9 +1,11 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
+import type { z } from "zod";
+import type { createUserSchema } from "@/validators/user";
 import User from "@/model/user";
 import Ban from "@/model/ban";
 import Session from "@/model/session";
 import Order from "@/model/order";
-import { paginateList, buildListQuery, listLimit } from "@/utils/listQuery";
+import { paginateList, buildListQuery, listLimit, type ListQuery } from "@/utils/listQuery";
 import { revokeAllUserSessions } from "@/services/server/shared/session";
 
 const describeDevice = (userAgent = "") => {
@@ -36,8 +38,8 @@ const describeDevice = (userAgent = "") => {
   return [browser, os].filter(Boolean).join(" on ");
 };
 
-const getAllUsers = async (query = {}) => {
-  const filters = buildListQuery(query, {
+const getAllUsers = async (query: ListQuery = {}) => {
+  const filters: Record<string, unknown> = buildListQuery(query, {
     search: ["name", "username", "phone", "email"],
   });
 
@@ -77,7 +79,7 @@ const getAllUsers = async (query = {}) => {
 
   const bannedPhones = new Set(bans.map((ban) => ban.phone));
 
-  const lastSession = {};
+  const lastSession: Record<string, (typeof sessions)[number]> = {};
 
   for (const session of sessions) {
     const key = String(session.user);
@@ -92,7 +94,7 @@ const getAllUsers = async (query = {}) => {
       ...acc,
       [String(order._id)]: order.count,
     }),
-    {}
+    {} as Record<string, number>
   );
 
   const data = result.data.map((user) => {
@@ -127,7 +129,7 @@ const getAdmins = async () => {
   return { success: true as const, data: admins };
 };
 
-const postNewUser = async (data) => {
+const postNewUser = async (data: z.output<typeof createUserSchema>) => {
   const { phone, role } = data;
 
   const isBanUser = await Ban.exists({ phone });
@@ -165,7 +167,7 @@ const postNewUser = async (data) => {
   };
 };
 
-const toggleBan = async (targetUserId) => {
+const toggleBan = async (targetUserId: string) => {
   const user = await User.findById(targetUserId);
 
   if (!user) {
@@ -205,7 +207,7 @@ const toggleBan = async (targetUserId) => {
   };
 };
 
-const toggleRole = async (targetUserId, adminId) => {
+const toggleRole = async (targetUserId: string, adminId: string | Types.ObjectId) => {
   if (String(targetUserId) === String(adminId)) {
     return {
       success: false as const,
@@ -237,7 +239,7 @@ const toggleRole = async (targetUserId, adminId) => {
       };
     }
 
-    user.role = user.role.filter((r) => r !== "ADMIN");
+    user.role = user.role.filter((r: string) => r !== "ADMIN");
   } else {
     user.role = [...user.role, "ADMIN"];
   }
@@ -250,7 +252,7 @@ const toggleRole = async (targetUserId, adminId) => {
   };
 };
 
-const removeUser = async (targetUserId, adminId) => {
+const removeUser = async (targetUserId: string, adminId: string | Types.ObjectId) => {
   if (String(targetUserId) === String(adminId)) {
     return {
       success: false as const,
@@ -304,13 +306,3 @@ const removeUser = async (targetUserId, adminId) => {
 };
 
 export { getAllUsers, getAdmins, postNewUser, toggleRole, toggleBan, removeUser, describeDevice };
-
-export default {
-  getAllUsers,
-  getAdmins,
-  postNewUser,
-  toggleRole,
-  toggleBan,
-  removeUser,
-  describeDevice,
-};

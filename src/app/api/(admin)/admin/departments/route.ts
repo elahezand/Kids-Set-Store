@@ -2,7 +2,7 @@ import connectToDB from "@/configs/db";
 import { createDepartmentSchema } from "@/validators/department";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
-import departmentService from "@/services/server/admin/department";
+import * as departmentService from "@/services/server/admin/department";
 import { validationError, jsonError, handleRouteError, respond } from "@/utils/apiResponse";
 
 export async function GET() {

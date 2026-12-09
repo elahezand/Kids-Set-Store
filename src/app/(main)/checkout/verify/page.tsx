@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { IoCheckmarkCircle, IoCloseCircle, IoTimeOutline } from "react-icons/io5";
 import connectToDB from "@/configs/db";
-import orderService from "@/services/server/public/order";
+import * as orderService from "@/services/server/public/order";
 import { getMe } from "@/utils/auth/authGuard";
 import { ROUTES } from "@/utils/constants";
 import { formatPrice, toPlain } from "@/utils/format";

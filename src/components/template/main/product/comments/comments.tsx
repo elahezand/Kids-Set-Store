@@ -1,7 +1,7 @@
 import Link from "next/link";
 import CommentForm from "@/components/template/main/product/comments/commentForm";
 import CommentsList from "@/components/template/main/product/comments/commentsList";
-import commentService from "@/services/server/public/comment";
+import * as commentService from "@/services/server/public/comment";
 import { ROUTES } from "@/utils/constants";
 import { toPlain } from "@/utils/format";
 import type { Paginated, ProductComment } from "@/types";

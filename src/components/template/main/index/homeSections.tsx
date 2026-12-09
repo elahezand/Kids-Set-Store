@@ -7,11 +7,11 @@ import HomeSectionMotion from "@/components/template/main/index/homeSectionMotio
 import ProductSlider from "@/components/template/main/index/productSlider";
 import Promote from "@/components/template/main/index/promote/promote";
 import connectToDB from "@/configs/db";
-import articleService from "@/services/server/public/article";
-import categoryService from "@/services/server/public/category";
-import commentService from "@/services/server/public/comment";
-import productService from "@/services/server/public/product";
-import statService from "@/services/server/public/stats";
+import * as articleService from "@/services/server/public/article";
+import * as categoryService from "@/services/server/public/category";
+import * as commentService from "@/services/server/public/comment";
+import * as productService from "@/services/server/public/product";
+import * as statService from "@/services/server/public/stats";
 import { toPlain } from "@/utils/format";
 import { toProductCards } from "@/utils/productView";
 import type { ArticleSummary, CategoryNode, ProductDoc, PublicStats } from "@/types";

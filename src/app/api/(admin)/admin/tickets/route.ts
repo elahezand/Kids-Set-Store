@@ -1,7 +1,7 @@
 import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
-import ticketService from "@/services/server/admin/ticket";
+import * as ticketService from "@/services/server/admin/ticket";
 import { handleRouteError, jsonError, paginated, validationError } from "@/utils/apiResponse";
 import { adminTicketsQuerySchema } from "@/validators/ticket";
 

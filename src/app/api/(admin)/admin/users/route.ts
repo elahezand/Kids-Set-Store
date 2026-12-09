@@ -1,6 +1,6 @@
 import connectToDB from "@/configs/db";
 import { authAdmin } from "@/utils/auth/authGuard";
-import userService from "@/services/server/admin/user";
+import * as userService from "@/services/server/admin/user";
 import validate from "@/utils/validate";
 import { adminUsersQuerySchema, createUserSchema } from "@/validators/user";
 import { handleRouteError, jsonError, respond, validationError } from "@/utils/apiResponse";

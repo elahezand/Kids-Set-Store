@@ -1,7 +1,6 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import { z } from "zod";
 import connectToDB from "@/configs/db";
-import cartService from "@/services/server/user/cart";
+import * as cartService from "@/services/server/user/cart";
 import { authUser } from "@/utils/auth/authGuard";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 
@@ -24,7 +23,7 @@ export async function POST(request: Request) {
     if (!parsed.success) return jsonError("Invalid cart items", 400);
 
     const result = await cartService.sync(user._id, parsed.data.items);
-    if (!result.success) return jsonError(result.message, result.status, result.details);
+    if (!result.success) return jsonError(result.message, result.status, "details" in result ? result.details : undefined);
     return respond({ success: true, data: result.data });
   } catch (error) {
     return handleRouteError(error);

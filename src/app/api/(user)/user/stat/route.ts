@@ -1,6 +1,5 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
-import statsService from "@/services/server/user/stats";
+import * as statsService from "@/services/server/user/stats";
 import { authUser } from "@/utils/auth/authGuard";
 import { handleRouteError, jsonError, respond } from "@/utils/apiResponse";
 

@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 import { nanoid } from "nanoid";
@@ -27,7 +26,7 @@ const productSchema = new Schema(
     images: {
       type: [String],
       default: [],
-      validate: [(v) => Array.isArray(v) && v.length <= 10, "Maximum 10 images allowed"],
+      validate: [(v: unknown) => Array.isArray(v) && v.length <= 10, "Maximum 10 images allowed"],
     },
     categoryPath: {
       type: [Schema.Types.ObjectId],

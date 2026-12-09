@@ -1,12 +1,11 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import Comment from "@/model/comment";
 import Product from "@/model/product";
-import { paginateList, listLimit } from "@/utils/listQuery";
+import { paginateList, listLimit, type ListQuery } from "@/utils/listQuery";
 import { isValidObjectId } from "mongoose";
 
 const PUBLIC_USER_FIELDS = "_id name username profilePicture";
 
-const getByProduct = async (product, query = {}) => {
+const getByProduct = async (product: string, query: ListQuery = {}) => {
   if (!isValidObjectId(product)) {
     return {
       success: false as const,
@@ -69,7 +68,7 @@ const getByProduct = async (product, query = {}) => {
   };
 };
 
-const countByProduct = async (product) => {
+const countByProduct = async (product: string) => {
   if (!isValidObjectId(product)) {
     return 0;
   }
@@ -106,10 +105,6 @@ const getLatestHomeReviews = () =>
     { $project: { body: 1, rating: 1, product: 1, verifiedPurchase: 1 } },
   ]);
 
-const commentService = {
-  getByProduct,
-  countByProduct,
-  getLatestHomeReviews,
-};
 
-export default commentService;
+
+export { getByProduct, countByProduct, getLatestHomeReviews };

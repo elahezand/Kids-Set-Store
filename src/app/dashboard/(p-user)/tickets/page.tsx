@@ -1,7 +1,7 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import SendTicket from "@/components/template/p-user/tickets/sendTicket";
 import TicketsList from "@/components/template/p-user/tickets/ticketsList";
-import ticketService from "@/services/server/user/ticket";
+import * as ticketService from "@/services/server/user/ticket";
 import { getPanelSession } from "@/utils/auth/panelUser";
 import { toInitialPage } from "@/utils/initialPage";
 import { tabValues, TICKET_TABS } from "@/utils/panelView";

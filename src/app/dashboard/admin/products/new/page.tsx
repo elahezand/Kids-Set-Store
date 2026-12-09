@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LuArrowLeft } from "react-icons/lu";
 import PageHeader from "@/components/modules/panel/pageHeader";
 import ProductForm from "@/components/template/p-admin/products/productForm";
-import categoryService from "@/services/server/public/category";
+import * as categoryService from "@/services/server/public/category";
 import { ROUTES } from "@/utils/constants";
 import type { Metadata } from "next";
 import type { CategoryNode } from "@/types";

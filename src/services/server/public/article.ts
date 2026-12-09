@@ -124,11 +124,6 @@ const getOtherPublicArticles = async (excludeId: string | Types.ObjectId, limit 
     .lean();
 };
 
-const articleService = {
-  getPublicArticles,
-  getPublicArticleCategories,
-  getPublicArticleById,
-  getOtherPublicArticles,
-};
 
-export default articleService;
+
+export { getPublicArticles, getPublicArticleCategories, getPublicArticleById, getOtherPublicArticles };

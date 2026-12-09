@@ -4,7 +4,7 @@ import StatCard from "@/components/modules/panel/statCard";
 import RecentOrders from "@/components/template/p-admin/index/recentOrders";
 import RecentTickets from "@/components/template/p-admin/index/recentTickets";
 import SalesChart from "@/components/template/p-admin/index/salesChart";
-import statsService from "@/services/server/admin/stats";
+import * as statsService from "@/services/server/admin/stats";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { ROUTES } from "@/utils/constants";
 import { formatPrice, toPlain } from "@/utils/format";

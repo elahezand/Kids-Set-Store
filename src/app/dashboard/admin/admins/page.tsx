@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import AdminsList from "@/components/template/p-admin/admins/adminsList";
-import userService from "@/services/server/admin/user";
+import * as userService from "@/services/server/admin/user";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { toPlain } from "@/utils/format";
 import type { Metadata } from "next";

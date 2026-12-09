@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import ticketService from "@/services/server/shared/ticket";
+import * as ticketService from "@/services/server/shared/ticket";
 import { authUser } from "@/utils/auth/authGuard";
 import { ticketReplySchema } from "@/validators/ticket";
 import { fromService, handleRouteError, jsonError, validationError } from "@/utils/apiResponse";

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import Breadcrumb from "@/components/modules/main/breadcrumb";
 import FavoriteItems from "@/components/template/main/favorites/favoriteItems";
 import connectToDB from "@/configs/db";
-import favoriteService from "@/services/server/user/favorite";
+import * as favoriteService from "@/services/server/user/favorite";
 import { getMe } from "@/utils/auth/authGuard";
 import { ROUTES } from "@/utils/constants";
 import { toInitialPage } from "@/utils/initialPage";

@@ -67,5 +67,3 @@ http.interceptors.response.use(
 );
 
 export type { AxiosRequestConfig };
-
-export default http;

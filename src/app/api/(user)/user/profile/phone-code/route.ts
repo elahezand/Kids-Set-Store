@@ -1,5 +1,5 @@
 import connectToDB from "@/configs/db";
-import profileService from "@/services/server/user/profile";
+import * as profileService from "@/services/server/user/profile";
 import { authUser } from "@/utils/auth/authGuard";
 import { phoneCodeRequestSchema } from "@/validators/user";
 import { rateLimit } from "@/utils/rateLimit";

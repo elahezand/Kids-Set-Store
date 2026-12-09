@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import Order from "@/model/order";
 import User from "@/model/user";
 import { notifyUser, NOTIFY_LINKS } from "@/utils/notify";
@@ -28,7 +27,7 @@ const overdueCashQuery = () => ({
   ...pastDueQuery(),
 });
 
-const errorText = (err) => err?.message || String(err);
+const errorText = (err: unknown) => err instanceof Error ? err.message : String(err);
 
 const completeHalfFinishedOrders = async () => {
   const orders = await Order.find({
@@ -162,7 +161,8 @@ const flagOverdueCashOrders = async () => {
       if (!claim.modifiedCount) continue;
 
       const shortId = String(order._id).slice(-6).toUpperCase();
-      const days = Math.max(1, Math.floor((Date.now() - pastDueAt(order).getTime()) / DAY_MS));
+      const dueAt = pastDueAt(order);
+      const days = dueAt ? Math.max(1, Math.floor((Date.now() - dueAt.getTime()) / DAY_MS)) : 1;
 
       for (const admin of admins) {
         await notifyUser(
@@ -182,7 +182,7 @@ const flagOverdueCashOrders = async () => {
   return flagged;
 };
 
-const step = async (name, fn, fallback) => {
+const step = async <Result>(name: string, fn: () => Promise<Result>, fallback: NoInfer<Result>) => {
   try {
     return await fn();
   } catch (err) {
@@ -200,11 +200,3 @@ const runOrderSweeps = async () => {
 };
 
 export { flagOverdueCashOrders, overdueCashQuery, completeHalfFinishedOrders, resolvePendingPayments, runOrderSweeps };
-
-export default {
-  flagOverdueCashOrders,
-  overdueCashQuery,
-  completeHalfFinishedOrders,
-  resolvePendingPayments,
-  runOrderSweeps,
-};

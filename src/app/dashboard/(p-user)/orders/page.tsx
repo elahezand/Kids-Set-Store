@@ -1,7 +1,7 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import OrdersInTransit from "@/components/template/p-user/orders/ordersInTransit";
 import OrdersList from "@/components/template/p-user/orders/ordersList";
-import orderService from "@/services/server/user/order";
+import * as orderService from "@/services/server/user/order";
 import { getPanelSession } from "@/utils/auth/panelUser";
 import { toInitialPage } from "@/utils/initialPage";
 import { toPlain } from "@/utils/format";

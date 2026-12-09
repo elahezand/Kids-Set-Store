@@ -1,9 +1,8 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
 import { adminContactsQuerySchema } from "@/validators/contact";
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
-import contactService from "@/services/server/admin/contact";
+import * as contactService from "@/services/server/admin/contact";
 import { validationError, jsonError, handleRouteError, respond } from "@/utils/apiResponse";
 
 export async function GET(req: Request) {
@@ -33,7 +32,6 @@ export async function GET(req: Request) {
         data: serviceResult.data,
         pagination: serviceResult.pagination,
         meta: serviceResult.meta,
-        unreadCount: serviceResult.unreadCount,
       },
       { status: 200 }
     );

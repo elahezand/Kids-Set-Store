@@ -28,6 +28,7 @@ export const HERO_SLIDES = [
 ];
 
 export default function HeroImages({ active, onSelect }: { active: number; onSelect: (index: number) => void }) {
+  const slide = HERO_SLIDES[active];
   return (
     <>
       <div className="relative h-full overflow-hidden">
@@ -72,10 +73,8 @@ export default function HeroImages({ active, onSelect }: { active: number; onSel
           ))}
         </div>
       </div>
-      <div className={styles.mirrorCaption}>
-        <span key={HERO_SLIDES[active].src} className={styles.ink}>
-          {HERO_SLIDES[active].caption}
-        </span>
+      <div key={slide.src} className={styles.mirrorCaption}>
+        <span className={styles.ink}>{slide.caption}</span>
       </div>
     </>
   );

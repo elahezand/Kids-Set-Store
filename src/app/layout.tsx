@@ -3,7 +3,7 @@ import "@/app/globals.css";
 import PageLoader from "@/components/modules/ui/pageLoader";
 import ScrollToTop from "@/components/modules/ui/scrollToTop";
 import QueryProvider from "@/components/providers/queryProvider";
-import infoService from "@/services/server/public/info";
+import * as infoService from "@/services/server/public/info";
 import type { Metadata, Viewport } from "next";
 import type { SiteInfo } from "@/types";
 

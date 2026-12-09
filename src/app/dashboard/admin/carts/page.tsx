@@ -1,6 +1,6 @@
 import PageHeader from "@/components/modules/panel/pageHeader";
 import CartsTable from "@/components/template/p-admin/carts/cartsTable";
-import cartService from "@/services/server/admin/cart";
+import * as cartService from "@/services/server/admin/cart";
 import { adminListParams, filtersKey, readAdminFilters } from "@/utils/adminFilters";
 import { requireAdmin } from "@/utils/auth/panelUser";
 import { toInitialPage } from "@/utils/initialPage";

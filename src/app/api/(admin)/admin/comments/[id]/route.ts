@@ -3,7 +3,7 @@ import { deleteCommentSchema, moderateCommentSchema, replyCommentSchema } from "
 import { authAdmin } from "@/utils/auth/authGuard";
 import validate from "@/utils/validate";
 import validateObjectId from "@/utils/validateObjectId";
-import commentService from "@/services/server/admin/comment";
+import * as commentService from "@/services/server/admin/comment";
 import { fromService, handleRouteError, jsonError, validationError } from "@/utils/apiResponse";
 
 const guard = async (params: Promise<{ id: string }>) => {

@@ -1,9 +1,9 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
+import type { Types } from "mongoose";
 import User from "@/model/user";
 import WalletTransaction from "@/model/walletTransaction";
-import { paginateList } from "@/utils/listQuery";
+import { paginateList, type ListQuery } from "@/utils/listQuery";
 
-const getMyWallet = async (userId, query = {}) => {
+const getMyWallet = async (userId: string | Types.ObjectId, query: ListQuery = {}) => {
   const user = await User.findById(userId).select("wallet").lean();
 
   if (!user) {
@@ -27,7 +27,7 @@ const getMyWallet = async (userId, query = {}) => {
     sort: { _id: -1 },
   });
 
-  const totals = await WalletTransaction.aggregate([
+  const totals = await WalletTransaction.aggregate<{ _id: "refund" | "spend"; total: number }>([
     {
       $match: {
         user: user._id,
@@ -43,7 +43,7 @@ const getMyWallet = async (userId, query = {}) => {
     },
   ]);
 
-  const sum = (type) => totals.find((item) => item._id === type)?.total || 0;
+  const sum = (type: "refund" | "spend") => totals.find((item) => item._id === type)?.total || 0;
 
   return {
     success: true as const,
@@ -60,7 +60,3 @@ const getMyWallet = async (userId, query = {}) => {
 };
 
 export { getMyWallet };
-
-export default {
-  getMyWallet,
-};

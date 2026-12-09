@@ -6,8 +6,6 @@ const createContact = async (data: Infer<typeof contactSchema>) => {
   return Contact.create(data);
 };
 
-const contacrService = {
-  createContact,
-};
 
-export default contacrService;
+
+export { createContact };

@@ -1,4 +1,3 @@
-// @ts-nocheck -- Legacy JavaScript; strict types pending.
 import connectToDB from "@/configs/db";
 import { cookies } from "next/headers";
 import UserModel from "@/model/user";
@@ -6,7 +5,7 @@ import Session from "@/model/session";
 import { verifyToken, verifyRefreshToken } from "@/utils/auth";
 import { isBanned } from "@/utils/auth/ban";
 
-const getAuthUser = async (tokenName, verify) => {
+const getAuthUser = async (tokenName: "accessToken" | "refreshToken", verify: typeof verifyToken) => {
   await connectToDB();
 
   const cookiesStore = await cookies();
@@ -34,7 +33,6 @@ const getAuthUser = async (tokenName, verify) => {
   }
 
   const user = await UserModel.findById(payload.id);
-
   if (!user || (await isBanned(user.phone))) return null;
 
   return user;
