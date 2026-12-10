@@ -5,7 +5,8 @@ import User from "@/model/user";
 import Ban from "@/model/ban";
 import Session from "@/model/session";
 import Order from "@/model/order";
-import { paginateList, buildListQuery, listLimit, type ListQuery } from "@/utils/listQuery";
+import { buildListQuery, listLimit, type ListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import { revokeAllUserSessions } from "@/services/server/shared/session";
 
 const describeDevice = (userAgent = "") => {
@@ -46,8 +47,10 @@ const getAllUsers = async (query: ListQuery = {}) => {
   if (query.role === "ADMIN") filters.role = "ADMIN";
   if (query.role === "USER") filters.role = { $ne: "ADMIN" };
 
-  const result = await paginateList(User, { limit: listLimit(query, 20, 50), cursor: query.cursor }, {
-    filters,
+  const result = await paginate(User, {
+    limit: listLimit(query, 20, 50),
+    cursor: query.cursor || null,
+    filters: filters,
     select: "-password -refreshToken",
     sort: { _id: -1 },
   });

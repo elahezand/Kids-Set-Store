@@ -2,7 +2,8 @@ import type { Types } from "mongoose";
 import type { z } from "zod";
 import type { moderateCommentSchema } from "@/validators/comment";
 import Comment from "@/model/comment";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { idFilter, type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 
 const getAdmin = async (query: ListQuery = {}) => {
   const filters =
@@ -10,16 +11,22 @@ const getAdmin = async (query: ListQuery = {}) => {
       ? { _id: { $in: await Comment.distinct("parentId", { parentId: { $ne: null }, status: { $ne: "deleted" } }) } }
       : {};
 
-  const result = await paginateList(Comment, query, {
-    filters,
-    base: { parentId: null, status: { $ne: "deleted" } },
-    statuses: ["pending", "approved", "rejected", "spam", "deleted"],
-    search: ["body"],
-    ids: { productId: "product", userId: "user" },
+  const result = await paginate(Comment, {
+    limit: listLimit(query),
+    cursor: query.cursor || null,
+    filters: {
+      ...buildListQuery(query, {
+        base: { parentId: null, status: { $ne: "deleted" }, ...idFilter(query, "productId", "product"), ...idFilter(query, "userId", "user") },
+        statuses: ["pending", "approved", "rejected", "spam", "deleted"],
+        search: ["body"],
+      }),
+      ...filters,
+    },
     populate: [
       { path: "user", select: "username phone" },
       { path: "product", select: "title images" },
     ],
+    sort: { _id: -1 },
   });
 
   const ids = (result.data ?? []).map((comment) => comment._id);

@@ -2,38 +2,32 @@ import mongoose from "mongoose";
 import type { z } from "zod";
 import type { createArticleSchema, updateArticleSchema } from "@/validators/article";
 import Article from "@/model/article";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import {  type ListQuery } from "@/utils/listQuery";
+import { buildListQuery,listLimit } from "@/utils/listQuery";
 import { slugify } from "@/utils/slugify";
 import type { Types } from "mongoose";
+import { paginate } from "@/utils/paginate";
 
-const resolveArticleSlug = async (
-  title?: string,
-  wanted?: string | null,
-  excludeId: string | Types.ObjectId | null = null,
-) => {
-  const base = slugify(wanted || title) || `article-${Date.now()}`;
-  const taken = (slug: string) => Article.exists({ slug, ...(excludeId ? { _id: { $ne: excludeId } } : {}) });
-
-  if (wanted) return (await taken(base)) ? null : base;
-
+const resolveArticleSlug = async (title: string) => {
+  const base = slugify(title) || `article-${Date.now()}`;
   let slug = base;
-  for (let i = 2; await taken(slug); i++) slug = `${base}-${i}`;
+  for (let i = 2; await Article.exists({ slug }); i++) slug = `${base}-${i}`;
   return slug;
 };
 
-const getAllArticlesAdmin = async (query: ListQuery = {}) => {
-  const filters: Record<string, unknown> = {};
-
-  if (query.category) filters.category = query.category;
-
-  if (query.isPublished !== undefined && query.isPublished !== "all") {
-    filters.isPublished = query.isPublished === "true";
-  }
-
-  return paginateList(Article, query, {
-    defaultLimit: 15,
-    search: ["title"],
-    filters,
+const getAllArticlesAdmin = (query: ListQuery = {}) => {
+  return paginate(Article, {
+    limit: listLimit(query, 15, 100),
+    cursor: query.cursor || null,
+    filters: buildListQuery(query, {
+      search: ["title"],
+      base: {
+        ...(query.category ? { category: query.category } : {}),
+        ...(query.isPublished === "true" || query.isPublished === "false"
+          ? { isPublished: query.isPublished === "true" }
+          : {}),
+      },
+    }),
     select: "-content",
     populate: [
       { path: "category", select: "title slug" },
@@ -61,15 +55,7 @@ const getArticleByIdAdmin = async (id: string | Types.ObjectId) => {
 };
 
 const createArticle = async (authorId: string | Types.ObjectId, data: z.output<typeof createArticleSchema>) => {
-  const slug = await resolveArticleSlug(data.title, data.slug);
-
-  if (!slug) {
-    return {
-      success: false as const,
-      status: 409,
-      message: "An article with this slug already exists",
-    };
-  }
+  const slug = await resolveArticleSlug(data.title);
 
   try {
     const article = await Article.create({
@@ -96,20 +82,6 @@ const createArticle = async (authorId: string | Types.ObjectId, data: z.output<t
 };
 
 const updateArticle = async (id: string | Types.ObjectId, data: z.output<typeof updateArticleSchema>) => {
-  if (data.slug) {
-    const slug = await resolveArticleSlug(data.title, data.slug, id);
-
-    if (!slug) {
-      return {
-        success: false as const,
-        status: 409,
-        message: "An article with this slug already exists",
-      };
-    }
-
-    data = { ...data, slug };
-  }
-
   try {
     const article = await Article.findByIdAndUpdate(id, data, {
       returnDocument: "after",

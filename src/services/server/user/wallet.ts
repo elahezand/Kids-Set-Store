@@ -1,7 +1,8 @@
 import type { Types } from "mongoose";
 import User from "@/model/user";
 import WalletTransaction from "@/model/walletTransaction";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 
 const getMyWallet = async (userId: string | Types.ObjectId, query: ListQuery = {}) => {
   const user = await User.findById(userId).select("wallet").lean();
@@ -14,10 +15,10 @@ const getMyWallet = async (userId: string | Types.ObjectId, query: ListQuery = {
     };
   }
 
-  const result = await paginateList(WalletTransaction, query, {
-    base: { user: userId },
-    statuses: ["spend", "refund"],
-    statusField: "type",
+  const result = await paginate(WalletTransaction, {
+    limit: listLimit(query),
+    cursor: query.cursor || null,
+    filters: buildListQuery(query, { base: { user: userId }, statuses: ["spend", "refund"], statusField: "type" }),
     populate: [
       {
         path: "order",

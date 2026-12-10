@@ -47,7 +47,6 @@ export default function ArticleForm({ article, categories }: ArticleFormProps) {
     resolver: zodResolver(articleFormSchema),
     defaultValues: {
       title: article?.title ?? "",
-      slug: article?.slug ?? "",
       excerpt: article?.excerpt ?? "",
       content: article?.content ?? "",
       category: categoryIdOf(article),
@@ -98,7 +97,7 @@ export default function ArticleForm({ article, categories }: ArticleFormProps) {
         setCoverFile(null);
         setCoverPreview(null);
         if (isEdit)
-          reset({ ...values, cover: coverPath ?? "", slug: values.slug ?? "", category: values.category ?? "" });
+          reset({ ...values, cover: coverPath ?? "", category: values.category ?? "" });
       },
     });
   };
@@ -174,19 +173,6 @@ export default function ArticleForm({ article, categories }: ArticleFormProps) {
                 ))}
               </select>
               {error("category")}
-            </div>
-
-            <div>
-              <label htmlFor="article-slug" className="label">
-                URL slug
-              </label>
-              <input
-                id="article-slug"
-                {...register("slug")}
-                placeholder="made from the title"
-                className={`input ${errors.slug ? "input-error" : ""}`}
-              />
-              {error("slug")}
             </div>
 
             <button

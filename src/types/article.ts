@@ -58,7 +58,6 @@ export interface AdminArticleDetail extends AdminArticle {
 
 export interface ArticlePayload {
   title: string;
-  slug?: string;
   excerpt: string;
   content: string;
   category: Id | null;

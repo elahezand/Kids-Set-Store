@@ -1,16 +1,18 @@
 import Favorite from "@/model/favorite";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import "@/model/product";
 
 const getUserFavorites = async (userId: string | import("mongoose").Types.ObjectId, query: ListQuery = {}) =>
-  paginateList(Favorite, query, {
-    defaultLimit: 20,
-    maxLimit: 48,
-    base: { user: userId },
+  paginate(Favorite, {
+    limit: listLimit(query, 20, 48),
+    cursor: query.cursor || null,
+    filters: buildListQuery(query, { base: { user: userId } }),
     populate: {
       path: "productId",
       select: "title slug price minPrice images variants status metrics shortIdentifier",
     },
+    sort: { _id: -1 },
   });
 
 const removeFavorite = async (userId: string | import("mongoose").Types.ObjectId, productId: string | import("mongoose").Types.ObjectId) => {

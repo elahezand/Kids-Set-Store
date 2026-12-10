@@ -13,15 +13,6 @@ const title = z
   .min(3, "Title must be at least 3 characters")
   .max(200, "Title must be at most 200 characters");
 
-const slug = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(220, "Slug must be at most 220 characters")
-  .regex(/^[\p{L}\p{N}-]*$/u, "Only letters, numbers and -")
-  .optional()
-  .transform((value) => value || undefined);
-
 const excerpt = z
   .string()
   .trim()
@@ -50,7 +41,6 @@ const cover = z.preprocess(
 
 const articleFields = {
   title,
-  slug,
   excerpt,
   content,
   category,
@@ -75,6 +65,7 @@ export const articleListQuerySchema = z.object({
 
 export const adminArticlesQuerySchema = articleListQuerySchema.extend({
   ...dateRangeQuery,
+  category: objectId("Invalid category").optional(),
   limit: z.coerce.number().int().min(1).max(50).catch(15),
   q: z.string().trim().max(100).optional(),
   isPublished: z.enum(["true", "false", "all"]).optional().catch(undefined),

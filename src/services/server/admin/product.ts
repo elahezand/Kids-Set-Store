@@ -3,7 +3,8 @@ import type { Types } from "mongoose";
 import type { CategoryDetail, CategoryFilter } from "@/types/category";
 import type { createProductSchema, updateProductSchema } from "@/validators/product";
 import Product from "@/model/product";
-import { paginateList, listLimit, type ListQuery } from "@/utils/listQuery";
+import { listLimit, type ListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import { buildProductFilters } from "@/utils/productFilters";
 import invalidateCache from "@/utils/cache";
 import { PROTECTED_FIELDS } from "@/services/server/shared/product";
@@ -91,8 +92,10 @@ const getAllProductsAdmin = async (query: ListQuery = {}) => {
 
   const limit = listLimit(query, 21, 99);
 
-  return paginateList(Product, { limit, cursor: query.cursor }, {
-    filters,
+  return paginate(Product, {
+    limit: limit,
+    cursor: query.cursor || null,
+    filters: filters,
     populate: "categoryPath",
     sort: {
       _id: -1,

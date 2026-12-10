@@ -2,24 +2,30 @@ import { isValidObjectId, type Types } from "mongoose";
 import Ticket from "@/model/ticket";
 import Department from "@/model/department";
 import SubDepartment from "@/model/subDepartment";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import { ticketValidationSchema } from "@/validators/ticket";
 import { getTicketThread } from "@/services/server/shared/ticket";
 
 const TICKET_STATUS = { answered: true, waiting: false };
 
 const getMyTickets = async (userId: string | Types.ObjectId, { status, ...query }: ListQuery = {}) =>
-  paginateList(Ticket, query, {
-    defaultLimit: 10,
-    maxLimit: 50,
-    base: { user: userId, parent: null },
-    filters: (status === "answered" || status === "waiting") ? { isAnswer: TICKET_STATUS[status] } : {},
-    search: ["title"],
+  paginate(Ticket, {
+    limit: listLimit(query, 10, 50),
+    cursor: query.cursor || null,
+    filters: {
+      ...buildListQuery(query, {
+        base: { user: userId, parent: null },
+        search: ["title"],
+      }),
+      ...((status === "answered" || status === "waiting") ? { isAnswer: TICKET_STATUS[status] } : {}),
+    },
     select: "title priority isAnswer department subDepartment createdAt",
     populate: [
       { path: "department", select: "title", model: Department },
       { path: "subDepartment", select: "title", model: SubDepartment },
     ],
+    sort: { _id: -1 },
   });
 
 const getMyTicket = (ticketId: string | Types.ObjectId, userId: string | Types.ObjectId) => getTicketThread(ticketId, { ownerId: userId });

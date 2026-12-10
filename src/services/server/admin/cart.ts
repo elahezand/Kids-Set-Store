@@ -1,15 +1,15 @@
 import Cart from "@/model/cart";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { idFilter, type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 
 import { buildCartView } from "@/services/server/shared/cart";
 
 const getAdminCarts = async (query: ListQuery = {}) =>
-  paginateList(Cart, query, {
-    defaultLimit: 15,
+  paginate(Cart, {
+    limit: listLimit(query, 15),
+    cursor: query.cursor || null,
+    filters: buildListQuery(query, { statuses: ["active", "abandoned", "converted"], base: idFilter(query, "user") }),
     sort: { updatedAt: -1 },
-    dateField: "updatedAt",
-    statuses: ["active", "abandoned", "converted"],
-    ids: { user: "user" },
     populate: [
       { path: "user", select: "username phone email" },
       { path: "items.productId", select: "title images" },

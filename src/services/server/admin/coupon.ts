@@ -2,7 +2,8 @@ import mongoose from "mongoose";
 import type { z } from "zod";
 import type { createCouponSchema, updateCouponSchema } from "@/validators/coupon";
 import Coupon from "@/model/coupon";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 
 const getCoupons = async (query: ListQuery = {}) => {
   const filters: Record<string, unknown> = {};
@@ -14,14 +15,15 @@ const getCoupons = async (query: ListQuery = {}) => {
     filters.type = query.type;
   }
 
-  return paginateList(
-    Coupon,
-    { ...query, q: query.q ?? query.search },
-    {
-      search: ["code"],
-      filters,
-    }
-  );
+  return paginate(Coupon, {
+    limit: listLimit(query),
+    cursor: query.cursor || null,
+    filters: {
+      ...buildListQuery({ ...query, q: query.q ?? query.search }, { search: ["code"] }),
+      ...filters,
+    },
+    sort: { _id: -1 },
+  });
 };
 
 const getCouponById = async (id: string) => {

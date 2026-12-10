@@ -1,6 +1,7 @@
 import type { Types } from "mongoose";
 import Contact from "@/model/contact";
-import { paginateList } from "@/utils/listQuery";
+import { listLimit, buildListQuery, type ListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import sendEmail from "@/utils/sendEmail";
 
 const POPULATE = [{ path: "answeredBy", select: "username" }];
@@ -13,12 +14,14 @@ const escapeHtml = (text = "") =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const getContacts = async (query = {}) => {
+const getContacts = async (query: ListQuery = {}) => {
   const [result, unreadCount] = await Promise.all([
-    paginateList(Contact, query, {
-      statuses: ["pending", "answered"],
-      search: ["name", "email", "phone", "body"],
+    paginate(Contact, {
+      limit: listLimit(query),
+      cursor: query.cursor || null,
+      filters: buildListQuery(query, { statuses: ["pending", "answered"], search: ["name", "email", "phone", "body"] }),
       populate: POPULATE,
+      sort: { _id: -1 },
     }),
     Contact.countDocuments({ status: "pending" }),
   ]);

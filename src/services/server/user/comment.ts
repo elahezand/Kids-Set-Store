@@ -5,16 +5,17 @@ import Comment from "@/model/comment";
 import Product from "@/model/product";
 import Order from "@/model/order";
 import { isValidObjectId } from "mongoose";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 
 const getMine = async (userId: mongoose.Types.ObjectId | string, query: ListQuery = {}) =>
-  paginateList(Comment, query, {
-    defaultLimit: 10,
-    maxLimit: 50,
-    base: { user: userId, deletedAt: null },
-    statuses: ["pending", "approved", "rejected"],
+  paginate(Comment, {
+    limit: listLimit(query, 10, 50),
+    cursor: query.cursor || null,
+    filters: buildListQuery(query, { base: { user: userId, deletedAt: null }, statuses: ["pending", "approved", "rejected"] }),
     select: "body rating status product createdAt",
     populate: { path: "product", select: "title" },
+    sort: { _id: -1 },
   });
 
 const create = async (userId: mongoose.Types.ObjectId | string, data: Omit<z.output<typeof createCommentSchema>, "productId"> & { product: string }) => {

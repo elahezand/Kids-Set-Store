@@ -1,7 +1,8 @@
 import Article from "@/model/article";
 import Category from "@/model/category";
 import { isValidObjectId, type Types } from "mongoose";
-import { paginateList, listLimit } from "@/utils/listQuery";
+import { listLimit } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import { normalizeImageSrc } from "@/utils/normalizeImageSrc";
 
 const escapeRegex = (text: unknown) => String(text).replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
@@ -44,8 +45,10 @@ const getPublicArticles = async (query: { limit?: string | number; category?: st
     filters.$or = [{ title: { $regex: regex } }, { excerpt: { $regex: regex } }];
   }
 
-  const result = await paginateList(Article, { limit, cursor: query.cursor }, {
-    filters,
+  const result = await paginate(Article, {
+    limit: limit,
+    cursor: query.cursor || null,
+    filters: filters,
     sort: { _id: -1 },
     populate: [
       { path: "category", select: "title slug" },

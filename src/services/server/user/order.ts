@@ -3,7 +3,8 @@ import type { checkoutSchema, checkoutQuoteSchema, onlineShippingAddressSchema }
 import type { EntityId } from "@/utils/helper";
 import Cart from "@/model/cart";
 import Coupon from "@/model/coupon";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import Order, { type OrderDocument } from "@/model/order";
 import User from "@/model/user";
 
@@ -251,11 +252,17 @@ const checkout = async (userId: EntityId, shippingAddress: z.output<typeof check
 const getMyOrders = async (userId: EntityId, query: ListQuery = {}) => {
   const searchExpr = buildOrderIdSearchExpr(query.q);
 
-  return paginateList(Order, query, {
-    maxLimit: 50,
-    base: { user: userId },
-    statuses: ["created", "processing", "shipped", "completed", "cancelled"],
-    filters: searchExpr ? { $expr: searchExpr } : {},
+  return paginate(Order, {
+    limit: listLimit(query, 20, 50),
+    cursor: query.cursor || null,
+    filters: {
+      ...buildListQuery(query, {
+        base: { user: userId },
+        statuses: ["created", "processing", "shipped", "completed", "cancelled"],
+      }),
+      ...(searchExpr ? { $expr: searchExpr } : {}),
+    },
+    sort: { _id: -1 },
   });
 };
 

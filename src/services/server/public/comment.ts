@@ -1,6 +1,7 @@
 import Comment from "@/model/comment";
 import Product from "@/model/product";
-import { paginateList, listLimit, type ListQuery } from "@/utils/listQuery";
+import { listLimit, type ListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import { isValidObjectId } from "mongoose";
 
 const PUBLIC_USER_FIELDS = "_id name username profilePicture";
@@ -21,8 +22,10 @@ const getByProduct = async (product: string, query: ListQuery = {}) => {
     deletedAt: null,
   };
 
-  const parents = await paginateList(Comment, { limit: listLimit(query, 10, 50), cursor: query.cursor }, {
-    filters,
+  const parents = await paginate(Comment, {
+    limit: listLimit(query, 10, 50),
+    cursor: query.cursor || null,
+    filters: filters,
     populate: {
       path: "user",
       select: PUBLIC_USER_FIELDS,

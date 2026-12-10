@@ -1,4 +1,5 @@
-import { paginateList, listLimit, type ListQuery } from "@/utils/listQuery";
+import { listLimit, type ListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import { isValidObjectId, type SortOrder, type Types } from "mongoose";
 
 import Product from "@/model/product";
@@ -23,8 +24,10 @@ const resolveSort = (query: ListQuery) => SORTS[String(query.sort)] || SORTS.lat
 const getAllProducts = async (query: ListQuery = {}) => {
   const filters = await buildProductFilters(query);
 
-  return paginateList(Product, { limit: listLimit(query, 12, 99), cursor: query.cursor }, {
-    filters,
+  return paginate(Product, {
+    limit: listLimit(query, 12, 99),
+    cursor: query.cursor || null,
+    filters: filters,
     select: LIST_FIELDS,
     populate: [
       {

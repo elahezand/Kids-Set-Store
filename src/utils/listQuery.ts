@@ -1,18 +1,14 @@
+import { Query } from "@tanstack/react-query";
 import mongoose from "mongoose";
 
-import { paginate, type PaginationModel, type PaginationOptions } from "@/utils/paginate";
 export type ListQuery = Record<string, unknown> & { cursor?: string };
+
 type ListFilters = {
   dateField?: string;
   statuses?: readonly (string | number)[];
   statusField?: string;
   search?: readonly string[];
-  ids?: Readonly<Record<string, string>>;
   base?: Record<string, unknown>;
-};
-type ListOptions = ListFilters & Omit<PaginationOptions, "limit" | "cursor"> & {
-  defaultLimit?: number;
-  maxLimit?: number;
 };
 
 const escapeRegex = (text: unknown) => String(text).replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
@@ -33,34 +29,35 @@ const endOfDay = (value: string | number) => {
   return date;
 };
 
-const dateRangeFilter = (query: ListQuery = {}, field = "createdAt") => {
+const dateRangeFilter = (query: ListQuery = {}) => {
   const range: { $gte?: Date; $lte?: Date } = {};
 
   if (query.preset && query.preset !== "all") {
     const presets: Record<string, number | undefined> = { today: 0, "7d": 6, "30d": 29, "90d": 89 };
     const days = presets[String(query.preset)];
+
     if (days !== undefined) {
       const from = new Date();
       from.setDate(from.getDate() - days);
       from.setHours(0, 0, 0, 0);
-      return { [field]: { $gte: from } };
+      return {"createdAt" : { $gte: from } };
     }
   }
 
   const from = query.from ? startOfDay(query.from as string | number) : null;
   const to = query.to ? endOfDay(query.to as string | number) : null;
+
   if (from) range.$gte = from;
   if (to) range.$lte = to;
 
-  return Object.keys(range).length ? { [field]: range } : {};
+  return Object.keys(range).length ? { "createdAt": range } : {};
 };
 
-const searchFilter = (query: ListQuery = {}, fields: readonly string[] = []) => {
+const searchFilter = (query: ListQuery = {}, search: readonly string[] = []) => {
   const term = String(query.q || "").trim();
-  if (!term || !fields.length) return {};
+  if (!term || !search.length) return {};
 
-  const regex = new RegExp(escapeRegex(term.slice(0, 100)), "i");
-  return fields.length === 1 ? { [fields[0]]: regex } : { $or: fields.map((field) => ({ [field]: regex })) };
+  return search.length === 1 ? { [search[0]]: { $regex: escapeRegex(term.slice(0, 100)), $options: "i" } } : { $or: search.map((field) => ({ [field]: { $regex: escapeRegex(term.slice(0, 100)), $options: "i" } })) };
 };
 
 const statusFilter = (query: ListQuery = {}, allowed: readonly (string | number)[] = [], field = "status") => {
@@ -75,40 +72,16 @@ const idFilter = (query: ListQuery = {}, param: string, field = param) => {
 };
 
 const buildListQuery = (query: ListQuery = {}, options: ListFilters = {}) => {
-  const { dateField = "createdAt", statuses = [], statusField = "status", search = [], ids = {}, base = {} } = options;
-
-  const idFilters = Object.entries(ids).reduce(
-    (acc, [param, field]) => ({ ...acc, ...idFilter(query, param, field) }),
-    {}
-  );
+  const {statuses = [], statusField = "status", search = [], base = {} } = options;
 
   return {
     ...base,
-    ...dateRangeFilter(query, dateField),
+    ...dateRangeFilter(query),
     ...statusFilter(query, statuses, statusField),
     ...searchFilter(query, search),
-    ...idFilters,
   };
 };
 
 const listLimit = (query: ListQuery = {}, fallback = 20, max = 100) => Math.min(Math.max(Number(query.limit) || fallback, 1), max);
 
-const paginateList = <Row>(
-  Model: PaginationModel<Row>,
-  query: ListQuery = {},
-  options: ListOptions = {},
-) =>
-  paginate<Row>(Model, {
-    limit: listLimit(query, options.defaultLimit, options.maxLimit),
-    cursor: query.cursor || null,
-    filters: {
-      ...buildListQuery(query, options),
-      ...options.filters,
-    },
-    sort: options.sort ?? { _id: -1 },
-    populate: options.populate ?? null,
-    select: options.select ?? null,
-  });
-
-
-export { paginateList, buildListQuery, dateRangeFilter, searchFilter, statusFilter, idFilter, listLimit };
+export { buildListQuery, dateRangeFilter, searchFilter, statusFilter, idFilter, listLimit };

@@ -1,10 +1,13 @@
 import Notification from "@/model/notification";
-import { paginateList, type ListQuery } from "@/utils/listQuery";
+import { type ListQuery, listLimit, buildListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 import { isValidObjectId, type Types } from "mongoose";
 
 const getAll = async (userId: string | Types.ObjectId, query: ListQuery = {}) => {
-  const result = await paginateList(Notification, query, {
-    base: { user: userId },
+  const result = await paginate(Notification, {
+    limit: listLimit(query),
+    cursor: query.cursor || null,
+    filters: buildListQuery(query, { base: { user: userId } }),
     sort: { _id: -1 },
   });
 

@@ -9,6 +9,7 @@ export type PaginationOptions = {
   populate?: PopulateOptions | PopulateOptions[] | string | null;
   select?: string | null;
 };
+
 type SortEntry = [string, 1 | -1];
 export type PaginationModel<Row> = MongooseModel<Row>;
 const MAX_LIMIT = 99;
@@ -55,10 +56,12 @@ const normalizeSort = (sort: Record<string, SortOrder>) => {
 const buildCursorCondition = (sortEntries: SortEntry[], values: unknown[]) => {
   const or = sortEntries.map(([key, dir], index) => {
     const condition: Record<string, unknown> = {};
+
     for (let i = 0; i < index; i++) {
       const [prevKey] = sortEntries[i];
       condition[prevKey] = values[i];
     }
+
     condition[key] = dir === 1 ? { $gt: values[index] } : { $lt: values[index] };
     return condition;
   });
@@ -77,17 +80,17 @@ const paginate = async <Row>(
 
   if (cursor) {
     const decoded = decodeCursor(cursor);
-    let condition: Record<string, unknown> | null = null;
 
-    if (decoded && decoded.length === sortEntries.length) {
-      const values = decoded.map((value, i) => revive(sortEntries[i][0], value));
-      condition = buildCursorCondition(sortEntries, values);
-    } else if (!decoded) {
-      const [firstKey, firstDir] = sortEntries[0];
-      condition = { [firstKey]: firstDir === 1 ? { $gt: cursor } : { $lt: cursor } };
+    if (!decoded || decoded.length !== sortEntries.length) {
+      throw new Error("Invalid cursor");
     }
 
-    if (condition) query.$and = [...(query.$and || []), condition];
+    const values = decoded.map((value, i) =>
+      revive(sortEntries[i][0], value)
+    );
+
+    const condition = buildCursorCondition(sortEntries, values);
+    query.$and = [...(query.$and || []), condition];
   }
 
   let dbQuery = Model.find(query)

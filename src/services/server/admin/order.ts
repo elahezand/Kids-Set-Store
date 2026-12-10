@@ -16,7 +16,8 @@ import {
 
 import { notifyOrderShipped, notifyDeliveryUpdated } from "@/services/server/shared/deliveryNotice";
 
-import { paginateList, buildListQuery, listLimit, type ListQuery } from "@/utils/listQuery";
+import { idFilter, buildListQuery, listLimit, type ListQuery } from "@/utils/listQuery";
+import { paginate } from "@/utils/paginate";
 
 type OrderUpdate = z.output<typeof updateAdminOrderSchema>;
 
@@ -42,9 +43,7 @@ const getAllOrders = async (query: ListQuery = {}) => {
 
   const filters: Record<string, unknown> = buildListQuery(query, {
     statuses: ["created", "processing", "shipped", "completed", "cancelled"],
-    ids: {
-      user: "user",
-    },
+    base: idFilter(query, "user"),
   });
 
   if (!query.status || query.status === "all") {
@@ -81,8 +80,10 @@ const getAllOrders = async (query: ListQuery = {}) => {
     filters.$expr = searchExpr;
   }
 
-  const result = await paginateList(Order, { limit, cursor: query.cursor }, {
-    filters,
+  const result = await paginate(Order, {
+    limit: limit,
+    cursor: query.cursor || null,
+    filters: filters,
     populate: { path: "user", select: "username phone" },
     sort: {
       _id: -1,
